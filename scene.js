@@ -71,6 +71,8 @@ void main(){
   vec3 stripe = pack ? hue : .8 + .2 * cos(6.2832 * (h * 1.5 + vec3(0., .67, .33)));
   vec3 dodged = pack ? col * .85 + hue * .3 : min(vec3(1.), col / max(1. - stripe, .1));
   col = mix(col, dodged, vfoil * .45);
+  // Packs are puffy: their sides curve away into shadow, which also sets overlapping ones apart
+  if (pack) col *= .38 + .62 * smoothstep(-.02, .17, .5 - abs(vq.x));
   col = mix(col, uFog, clamp((-vz - 250.) / 2600., 0., .92));
   o = vec4(col, 1.) * a;
 }`

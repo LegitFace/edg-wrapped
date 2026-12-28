@@ -401,6 +401,7 @@ function drySlide(s) {
         o.r = SLOT[end ? 'end' : 'Rare'].rect
         o.foil = end && !end.holo ? 0 : 1
         if (hero) return
+        o.h *= mix(1, 0.92, e)
         o.w = (o.h * 460) / 692
         o.tex = 3
         o.r = SLOT.pack.rect
