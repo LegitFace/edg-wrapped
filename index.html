@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- connect-src 'none' makes the browser itself block any upload of the player's file. -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <title>EDG Wrapped 2026</title>
+  <meta name="description" content="An unofficial look back at your year in Extreme Demon Gacha: packs, rarest cards, trades and duels.">
+  <meta name="theme-color" content="#2a0b0a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='3'/%3E%3Cpath fill='%23fbbf24' d='M6 12h20v4H6z'/%3E%3Cpath fill='%23f43f5e' d='M6 18h20v4H6z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="bg" class="bg"></div>
+  <canvas id="view" class="view" aria-hidden="true"></canvas>
+
+  <main id="start" class="start">
+    <div class="start-text">
+      <h1>EDG Wrapped 2026</h1>
+      <div class="steps">
+        <a class="btn" href="https://demongacha.com/api/me/export" target="_blank" rel="noopener noreferrer">1. Get my data</a>
+        <button id="pick" class="btn ghost" type="button">2. Open the file</button>
+      </div>
+      <p id="error" class="error" role="alert"></p>
+      <p class="fine">Your file never leaves this browser. No download? It’s also in the game’s <a href="https://demongacha.com/#/settings" target="_blank" rel="noopener noreferrer">Settings</a>.</p>
+    </div>
+    <div id="pack" class="pack"></div>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+    <p class="fine credit"><strong>Made by Legit.</strong> Unofficial fan project, not made by the EDG developers. Levels from <a href="https://aredl.net/list" target="_blank" rel="noopener noreferrer">AREDL</a>, pictures from YouTube and Discord.</p>
+  </main>
+
+  <main id="story" class="story" hidden>
+    <div id="stage" class="stage"></div>
+    <nav id="ladder" class="ladder" aria-label="Slides"></nav>
+    <div class="controls">
+      <button id="back" class="btn ghost" type="button">Back</button>
+      <button id="next" class="btn" type="button">Next</button>
+    </div>
+    <p id="live" class="sr" aria-live="polite"></p>
+  </main>
+
+  <noscript>EDG Wrapped needs JavaScript to read your file.</noscript>
+  <script src="levels.js"></script>
+  <script src="stats.js"></script>
+  <script src="messages.js"></script>
+  <script src="assets.js"></script>
+  <script src="cards.js"></script>
+  <script src="scene.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

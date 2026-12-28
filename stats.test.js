@@ -1,0 +1,71 @@
+// Run: node stats.test.js
+const assert = require('node:assert/strict')
+const { buildStats } = require('./stats.js')
+const { MESSAGES, message } = require('./messages.js')
+
+const level = (name, rank, tier, value, active = true) => ({ name, rank, tier, value, active, p: 0.1, yt: 'x' })
+const levels = {
+  a: level('Top', 1, 'Apex', 10000),
+  b: level('Low', 2, 'Common', 10),
+  c: level('Gone', 3, 'Limited', 0, false),
+  d: level('Unowned', 4, 'Common', 9),
+}
+const at = (m, d, y = 2026) => new Date(y, m - 1, d, 12).getTime()
+const trade = (from, to, t, status = 'completed') => ({ from_username: from, to_username: to, status, resolved_at: t })
+
+const s = buildStats(
+  {
+    exportedAt: '2026-12-28T12:00:00Z',
+    account: { username: 'Me', packs_opened: 7, dry_best: 4, dry_streak: 4, avatar: { color: 'red;x' }, avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png?size=128', profile: { theme: '#05fbff', name: { color: '#54e0ff', color2: 'url(x)' } } },
+    cards: [
+      { level: 'a', level_name: 'Top', holo: false, count: 1 },
+      { level: 'a', level_name: 'Top', holo: true, count: 1 },
+      { level: 'b', level_name: 'Low', holo: false, count: 3 },
+      { level: 'b', level_name: 'Low', holo: true, count: 2 },
+      { level: 'c', level_name: 'Gone', holo: false, count: 1 },
+      { level: 'new', level_name: 'Brand new', holo: false, count: 1 },
+    ],
+    trades: [
+      trade('Me', 'Ann', at(10, 30)),
+      trade('Ann', 'Me', at(11, 2)),
+      trade('Bob', 'Me', at(11, 2)),
+      trade('Me', 'Bob', at(11, 3), 'rejected'),
+      trade('Me', 'Bob', at(1, 3, 2027)),
+    ],
+    duels: [
+      { status: 'done', bot: 0, you_won: 0, created_at: at(11, 5) },
+      { status: 'done', bot: 0, you_won: 1, created_at: at(11, 4) },
+      { status: 'done', bot: 1, you_won: 1, created_at: at(11, 4) },
+      { status: 'done', bot: 1, you_won: null, created_at: at(11, 4) },
+      { status: 'cancelled', bot: 0, you_won: null, created_at: at(11, 4) },
+    ],
+  },
+  levels,
+)
+
+assert.deepEqual([s.packs, s.cards, s.holos], [7, 9, 3])
+assert.deepEqual([s.owned, s.total, s.missing], [2, 3, ['Unowned']], 'inactive and unknown levels do not count')
+assert.deepEqual([s.mostCopies[0].name, s.mostCopies[0].count], ['Low', 5], 'holo and normal copies are added up')
+assert.deepEqual([s.rarest.name, s.rarest.holo], ['Top', true], 'the holo copy wins a tie')
+assert.deepEqual([s.trades.count, s.trades.players, s.trades.top], [3, 2, ['Ann', 2]], 'only completed 2026 trades')
+assert.deepEqual(s.trades.days.map((d) => d.count), [1, 0, 0, 2], 'quiet days are kept')
+assert.deepEqual(s.duels, { matches: [true, false], wins: 1, losses: 1, botWins: 1 })
+assert.deepEqual(s.dry, { best: 4, ongoing: true })
+assert.equal(s.avatar, 'https://cdn.discordapp.com/avatars/1/a.png')
+assert.deepEqual([s.colors, s.theme], [['#54e0ff', '#54e0ff'], '#05fbff'], 'a bad second colour falls back to the first')
+
+const empty = buildStats({ account: { username: 'New' }, cards: [] }, levels)
+assert.deepEqual([empty.avatar, empty.colors, empty.theme, empty.since], [null, ['#a855f7', '#a855f7'], null, null])
+assert.equal(buildStats({ account: { username: 'x', avatar_url: 'https://evil.test/https://cdn.discordapp.com/a.png' }, cards: [] }, levels).avatar, null)
+assert.deepEqual([empty.packs, empty.rarest, empty.trades.count, empty.mostCopies.length], [0, null, 0, 0])
+for (const bad of [null, [], {}, { account: {} }, { account: { username: 'x' } }]) {
+  assert.throws(() => buildStats(bad, levels), /isn’t a Demon Gacha export/)
+}
+
+for (const [slide, rows] of Object.entries(MESSAGES)) {
+  assert.equal(rows.at(-1)[0], 0, `${slide} has a message for every amount`)
+  assert.deepEqual(rows, [...rows].sort((a, b) => b[0] - a[0]), `${slide} is sorted, biggest first`)
+}
+assert.equal(message('duels', 9), 'Not much of a dueler.')
+assert.equal(message('duels', 1000), 'You must love duels.')
+console.log('ok')
