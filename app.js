@@ -733,11 +733,29 @@ async function openFile(file) {
   }
   if (stats) return // dived in while this file was still being read
   loaded = next
-  $('loaded').textContent = `${loaded.username} loaded`
+  showLoaded()
+}
+
+// The old buttons shrink away, the name and "Dive in" pop up in their place, and the pack jumps.
+async function showLoaded() {
+  const still = [...document.querySelectorAll('.start-text > h1, .start-text > .fine')]
+  const steps = document.querySelector('.steps')
+  if (!calm) await steps.animate([{}, { opacity: 0, transform: 'scale(.85)' }], { duration: 160, easing: 'ease-in' }).finished
+  const before = still.map((node) => node.getBoundingClientRect().top)
+  $('loaded').replaceChildren(el('strong', { textContent: loaded.username }), ' loaded')
   $('get').hidden = true
   $('dive').hidden = false
   $('pick').textContent = 'Other file'
   $('dive').focus()
+  if (calm) return
+  // The rest of the page glides to its new place instead of jumping.
+  still.forEach((node, i) => node.animate([{ transform: `translateY(${before[i] - node.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.16, 1, .3, 1)' }))
+  const pop = (node, delay) => node.animate([{ opacity: 0, transform: 'translateY(26px) scale(.6)' }, { opacity: 1, transform: 'none' }], { delay, duration: 550, easing: 'cubic-bezier(.3, 1.7, .5, 1)', fill: 'backwards' })
+  pop($('loaded'), 0)
+  pop($('dive'), 130)
+  pop($('pick'), 220)
+  $('dive').animate([{ boxShadow: '0 0 0 0 rgb(255 213 74 / .8)' }, { boxShadow: '0 0 0 26px rgb(255 213 74 / 0)' }], { delay: 600, duration: 900, iterations: 3, easing: 'ease-out' })
+  hover = 2.5
 }
 
 async function dive() {

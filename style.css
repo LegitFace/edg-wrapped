@@ -97,7 +97,9 @@ a { color: inherit; text-underline-offset: .15em; }
 .start .btn.ghost { color: #fff; background: rgb(0 0 0 / .35); }
 .start :focus-visible { outline-color: #fff; }
 .steps { display: flex; flex-wrap: wrap; gap: 12px; margin: 36px 0 18px; }
-.loaded { font-size: 1.5rem; font-weight: 700; margin-top: 32px; overflow-wrap: anywhere; }
+.loaded { font-size: 1.5rem; font-weight: 700; margin-top: 32px; overflow-wrap: anywhere; transform-origin: left; }
+.loaded strong { font: 900 1.35em/1.1 Anybody, sans-serif; font-stretch: 130%; color: #ffd54a; }
+.start #dive { background: #ffd54a; border-color: #ffd54a; }
 .loaded:empty { display: none; }
 .loaded + .steps { margin-top: 18px; }
 .loaded:empty + .steps { margin-top: 36px; }
