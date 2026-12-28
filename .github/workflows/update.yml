@@ -15,7 +15,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: node update-levels.mjs
+      - name: Fetch from the game
+        run: node update-levels.mjs 2> /tmp/error || { echo "::error::$(grep -m1 Error: /tmp/error)"; exit 1; }
       - run: node stats.test.js
       - name: Publish
         env:
