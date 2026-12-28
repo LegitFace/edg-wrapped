@@ -25,7 +25,30 @@ const face = (o, i) => {
 }
 const RECTS = Array.from({ length: CELLS }, (_, i) => cellRect(i))
 
-function loadFaces(s) {
+const paintFace = (i, card, img) => {
+  drawFace(atlas.canvas.getContext('2d'), (i % 10) * CELL_W, Math.floor(i / 10) * CELL_H, CELL_W, CELL_H, card, img)
+  atlas.dirty = true
+}
+
+// Real cards for the start screen, a few from every tier. Each counts once its picture has loaded.
+let samples = []
+function loadSamples() {
+  const tiers = TIERS.map((tier) => Object.values(LEVELS).filter((l) => l.tier === tier && l.active && l.yt)).filter((l) => l.length)
+  const mine = (samples = [])
+  for (let i = 0; i < 44; i++) {
+    const from = tiers[i % tiers.length]
+    const card = { ...from.splice(Math.floor(rand(i) * from.length), 1)[0], holo: i % 5 === 0 }
+    if (!from.length) tiers.splice(tiers.indexOf(from), 1)
+    Promise.all([loadImage(thumb(card.yt)), fonts]).then(([img]) => {
+      if (!img || stats || mine !== samples) return
+      paintFace(i, card, img)
+      mine[i] = card
+    })
+  }
+}
+
+// `hold` keeps the start screen's cards on the sheet until the pack is open.
+function loadFaces(s, hold) {
   // Half the sheet is the rarest cards, the rest a spread over everything else the player owns.
   const rest = s.gallery.slice(35)
   const picks = [...s.gallery.slice(0, 35), ...Array.from({ length: Math.min(35, rest.length) }, (_, i) => rest[Math.floor((i / 35) * rest.length)])]
@@ -33,15 +56,12 @@ function loadFaces(s) {
   if (!picks.length) picks.push({ name: '', tier: 'Common' })
   faces = picks.length
   holos = picks.map((card) => (card.holo ? 1 : 0))
-  const c = atlas.canvas.getContext('2d')
   picks.forEach(async (card, i) => {
-    const paint = (img) => {
-      if (s !== stats) return
-      drawFace(c, (i % 10) * CELL_W, Math.floor(i / 10) * CELL_H, CELL_W, CELL_H, card, img)
-      atlas.dirty = true
-    }
-    paint(null)
-    if (card.yt) paint(await loadImage(thumb(card.yt)))
+    const art = card.yt && loadImage(thumb(card.yt))
+    await hold
+    if (s === stats) paintFace(i, card, null)
+    const img = await art
+    if (img && s === stats) paintFace(i, card, img)
   })
   for (const [name, card] of [['one', s.mostCopies[0]], ['two', s.rarest]]) {
     if (!card) continue
@@ -474,8 +494,10 @@ const packLook = () => ({
       flutter(o, i, t)
       o.w = a.h * 0.075
       o.h = o.w * 1.4
-      o.tex = 1
-      o.r = SLOT[Object.keys(INK)[i % 7]].rect
+      const card = samples[i - 2]
+      o.tex = card ? 0 : 1
+      o.r = card ? RECTS[i - 2] : SLOT[Object.keys(INK)[i % 7]].rect
+      o.foil = card?.holo ? 1 : 0
       return
     }
     const whole = tearAt === Infinity
@@ -616,6 +638,7 @@ function close() {
   current = index = undefined
   stats = null
   tearAt = Infinity
+  loadSamples()
   words.on = false
   $('story').hidden = true
   $('start').hidden = false
@@ -701,7 +724,8 @@ async function openFile(file) {
   }
   if (stats) return // two files dropped at once
   stats = next
-  loadFaces(stats)
+  const opened = !calm && scene.ok && new Promise((resolve) => setTimeout(resolve, 1050))
+  loadFaces(stats, opened)
   slides = SLIDES.map((build) => build(stats)).filter(Boolean)
   $('ladder').replaceChildren(...slides.map((_, i) => {
     const b = el('button', { type: 'button', onclick: () => go(i) })
@@ -709,9 +733,9 @@ async function openFile(file) {
     return b
   }))
   $('start').classList.add('leaving')
-  if (!calm && scene.ok) {
+  if (opened) {
     tearAt = clock()
-    await new Promise((resolve) => setTimeout(resolve, 1050))
+    await opened
   }
   // Everything after the pack's two pieces starts tiny, inside the opening of the pack.
   const a = area($('pack'))
@@ -833,10 +857,11 @@ loadImage(DEMON_ART).then((img) => {
   if (stats) loadFaces(stats)
 })
 // Until the web fonts arrive, cards and big text use a fallback.
-Promise.all([document.fonts.load(DISPLAY(80)), document.fonts.load(GAME(20))]).then(() => {
+const fonts = Promise.all([document.fonts.load(DISPLAY(80)), document.fonts.load(GAME(20))]).then(() => {
   drawBlanks()
   if (current) layout()
 }).catch(() => {})
+loadSamples()
 paintBackground(HOME)
 show(packLook(), clock())
 requestAnimationFrame(frame)

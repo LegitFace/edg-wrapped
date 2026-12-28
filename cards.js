@@ -253,9 +253,14 @@ async function drawShare(canvas, s) {
   const H = (canvas.height = 1350)
   const M = 60
   const c = canvas.getContext('2d')
-  const five = s.rarest ? [s.rarest, ...s.gallery.filter((g) => g.id !== s.rarest.id)].slice(0, 5) : []
+  c.imageSmoothingQuality = 'high'
+  const top = s.mostCopies[0]
+  const picks = [
+    top && { card: { ...top, holo: false }, label: 'Most owned', note: `${count(top.count)} ${top.count === 1 ? 'copy' : 'copies'}` },
+    s.rarest && { card: s.rarest, label: 'Rarest card', note: [s.rarest.rank && `#${count(s.rarest.rank)}`, s.rarest.tier].filter(Boolean).join('  ·  ') },
+  ].filter(Boolean)
   const [arts, avatar] = await Promise.all([
-    Promise.all(five.map((card) => loadArt(card.yt))),
+    Promise.all(picks.map(({ card }) => loadArt(card.yt))),
     s.avatar && loadImage(s.avatar + '?size=256'),
     document.fonts.load(DISPLAY(80)).catch(() => {}),
     document.fonts.load(BODY(30)).catch(() => {}),
@@ -264,76 +269,31 @@ async function drawShare(canvas, s) {
   c.fillStyle = '#fff'
   c.fillRect(0, 0, W, H)
 
-  // Backdrop: the rarest card's art, shrunk and enlarged again, which blurs it in every browser.
-  const top = 632
-  c.imageSmoothingQuality = 'high'
-  c.save()
-  c.beginPath()
-  c.rect(0, 0, W, top)
-  c.clip()
-  c.fillStyle = '#000'
-  c.fillRect(0, 0, W, top)
-  if (arts[0]) {
-    const tiny = document.createElement('canvas')
-    tiny.width = 24
-    tiny.height = 14
-    tiny.getContext('2d').drawImage(arts[0], 0, 0, 24, 14)
-    c.drawImage(tiny, 0, 0, 24, 14, -60, -40, W + 120, top + 80)
-    c.fillStyle = 'rgb(0 0 0 / .28)'
-    c.fillRect(0, 0, W, top)
-  }
-
-  // The five rarest cards, best one in front
-  const w = 356
-  const h = w * 1.4
-  for (const i of [3, 4, 1, 2, 0]) {
-    if (!five[i]) continue
-    const side = i === 0 ? 0 : (i % 2 ? -1 : 1) * Math.ceil(i / 2)
-    c.save()
-    c.translate(W / 2 + side * 184, 322 + Math.abs(side) * 30)
-    c.rotate(side * 0.13)
-    c.scale(1 - Math.abs(side) * 0.1, 1 - Math.abs(side) * 0.1)
-    c.beginPath()
-    c.roundRect(-w / 2, -h / 2, w, h, w * CORNER)
-    c.shadowColor = 'rgb(0 0 0 / .55)'
-    c.shadowBlur = 40
-    c.shadowOffsetY = 18
-    c.fill()
-    c.shadowColor = 'transparent'
-    c.clip()
-    const card = document.createElement('canvas')
-    card.width = w * 2
-    card.height = h * 2
-    const cc = card.getContext('2d', { willReadFrequently: true })
-    drawFace(cc, 0, 0, card.width, card.height, five[i], arts[i])
-    if (five[i].holo) drawFoil(cc)
-    c.drawImage(card, -w / 2, -h / 2, w, h)
-    c.restore()
-  }
-  c.restore()
+  // Who it is, on the player's profile colour
+  const head = 312
+  const theme = s.theme ?? INK.Limited
+  const [r, g, b] = [1, 3, 5].map((k) => parseInt(theme.slice(k, k + 2), 16))
+  c.fillStyle = theme
+  c.fillRect(0, 0, W, head)
+  drawAvatar(c, M + 100, head / 2, 100, s, avatar)
+  const left = M + 236
+  c.textAlign = 'left'
+  c.fillStyle = r * 0.3 + g * 0.59 + b * 0.11 > 120 ? '#000' : '#fff'
+  const size = fitFont(c, s.username, 124, W - M - left, DISPLAY)
+  c.fillText(s.username, left, head / 2 + size * 0.22)
+  const since = s.since && `Playing since ${new Date(s.since).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`
+  c.font = BODY(34)
+  c.fillText([s.clan && `[${s.clan}]`, since].filter(Boolean).join('  ·  '), left, head / 2 + size * 0.22 + 58, W - M - left)
 
   // Collection per tier
   s.tiers.forEach((t, i) => {
     const tw = W / 7
-    const color = t.tier === 'Apex' ? '#000' : INK[t.tier]
-    c.fillStyle = color
+    c.fillStyle = t.tier === 'Apex' ? '#000' : INK[t.tier]
     c.globalAlpha = 0.25
-    c.fillRect(i * tw, top + 8, tw, 18)
+    c.fillRect(i * tw, head, tw, 18)
     c.globalAlpha = 1
-    c.fillRect(i * tw, top + 8, t.total ? (tw * t.owned) / t.total : 0, 18)
+    c.fillRect(i * tw, head, t.total ? (tw * t.owned) / t.total : 0, 18)
   })
-
-  // Who it is
-  drawAvatar(c, M + 72, 758, 72, s, avatar)
-  const left = M + 172
-  c.textAlign = 'left'
-  c.fillStyle = '#000'
-  fitFont(c, s.username, 80, W - M - left, DISPLAY)
-  c.fillText(s.username, left, 762)
-  const since = s.since && `Playing since ${new Date(s.since).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`
-  c.fillStyle = '#41464f'
-  c.font = BODY(31)
-  c.fillText([s.clan && `[${s.clan}]`, since].filter(Boolean).join('  ·  '), left, 812, W - M - left)
 
   const cells = [
     [count(s.packs), 'packs opened'],
@@ -345,23 +305,73 @@ async function drawShare(canvas, s) {
     s.dry.best > 1 && [count(s.dry.best), 'pack dry streak'],
   ].filter(Boolean).slice(0, 6)
   const col = (W - M * 2 - 40) / 2
+  const row = 480 / Math.ceil(cells.length / 2)
   cells.forEach(([value, label], i) => {
     const x = M + (i % 2) * (col + 40)
-    const y = 922 + Math.floor(i / 2) * 126
+    const y = 336 + Math.floor(i / 2) * row + row / 2
     c.fillStyle = '#000'
-    fitFont(c, value, 74, col, DISPLAY)
-    c.fillText(value, x, y)
+    fitFont(c, value, 88, col, DISPLAY)
+    c.fillText(value, x, y + 22)
     c.fillStyle = '#41464f'
-    c.font = BODY(31)
-    c.fillText(label, x, y + 42)
+    c.font = BODY(34)
+    c.fillText(label, x, y + 66)
   })
 
-  // Footer in the player's profile colour
-  const theme = s.theme ?? INK.Limited
-  const [r, g, b] = [1, 3, 5].map((k) => parseInt(theme.slice(k, k + 2), 16))
-  c.fillStyle = theme
-  c.fillRect(0, H - 112, W, 112)
-  c.fillStyle = r * 0.3 + g * 0.59 + b * 0.11 > 120 ? '#000' : '#fff'
+  // Two cards that say something about this player
+  const strip = 850
+  const foot = H - 112
+  c.fillStyle = '#241f2b'
+  c.fillRect(0, strip, W, foot - strip)
+  const w = 216
+  const h = w * 1.4
+  picks.forEach(({ card, label, note }, i) => {
+    const x = M + i * (col + 40)
+    c.save()
+    c.translate(x + w / 2, (strip + foot) / 2)
+    c.rotate(-0.05)
+    c.beginPath()
+    c.roundRect(-w / 2, -h / 2, w, h, w * CORNER)
+    c.shadowColor = 'rgb(0 0 0 / .55)'
+    c.shadowBlur = 30
+    c.shadowOffsetY = 12
+    c.fill()
+    c.shadowColor = 'transparent'
+    c.clip()
+    const face = document.createElement('canvas')
+    face.width = w * 2
+    face.height = h * 2
+    const fc = face.getContext('2d', { willReadFrequently: true })
+    drawFace(fc, 0, 0, face.width, face.height, card, arts[i])
+    if (card.holo) drawFoil(fc)
+    c.drawImage(face, -w / 2, -h / 2, w, h)
+    c.restore()
+
+    const tx = x + w + 32
+    const room = col - w - 32
+    const mid = (strip + foot) / 2
+    c.fillStyle = '#fff'
+    // Long names go on two narrower lines, split where the longer line is shortest.
+    const words = card.name.split(' ')
+    const longer = (pair) => (c.measureText(pair[0]).width > c.measureText(pair[1]).width ? pair[0] : pair[1])
+    c.font = DISPLAY(46)
+    let lines = [card.name]
+    if (words.length > 1 && c.measureText(card.name).width > room) {
+      const splits = words.slice(1).map((_, k) => [words.slice(0, k + 1).join(' '), words.slice(k + 1).join(' ')])
+      lines = splits.sort((p, q) => c.measureText(longer(p)).width - c.measureText(longer(q)).width)[0]
+    }
+    const size = fitFont(c, lines[1] ? longer(lines) : lines[0], 46, room, lines[1] ? (z) => DISPLAY(z, 'normal') : DISPLAY)
+    const first = mid + 12 - ((lines.length - 1) * size) / 2
+    const bottom = first + (lines.length - 1) * size
+    lines.forEach((line, k) => c.fillText(line, tx, first + k * size, room))
+    c.font = BODY(28)
+    c.fillText(label, tx, first - size - 6)
+    c.fillText(note, tx, bottom + 46, room)
+  })
+
+  // Footer
+  c.fillStyle = '#000'
+  c.fillRect(0, foot, W, H - foot)
+  c.fillStyle = '#fff'
   c.font = DISPLAY(30)
   c.fillText('EDG Wrapped 2026', M, H - 60)
   c.font = BODY(23)
