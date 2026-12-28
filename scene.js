@@ -13,6 +13,7 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 25
 const MAX = 5000
 const F = 17 // floats per card: position 3, rotation 3, size 2, colour 3, foil 1, picture rect 4, picture source 1
 const PLAIN = 2
+const RAISED = 1.2 // like 1, a picture from the big sheet, but with a drop shadow; packs (3) always have one
 
 const TURN = `
 vec3 turn(vec3 v, vec3 r){
@@ -31,8 +32,22 @@ precision highp float;
 layout(location=0) in vec2 q; layout(location=1) in vec3 pos; layout(location=2) in vec3 rot; layout(location=3) in vec2 size;
 layout(location=4) in vec3 color; layout(location=5) in float foil; layout(location=6) in vec4 rect; layout(location=7) in float tex;
 out vec2 vq; out vec3 vn; out float vz; flat out vec2 vsize; flat out vec3 vcolor; flat out float vfoil; flat out vec4 vrect; flat out float vtex;
+uniform float uShadow;
 ${TURN}
 void main(){
+  if (uShadow > .5) {
+    // A soft dark copy just behind the card, a little lower. The depth test keeps it off anything in front.
+    float soft = size.x * .16;
+    vec2 s = size + soft * 2.;
+    vec3 p = turn(turn(vec3(q * s, -1.5), rot) + pos, uView);
+    vec2 d = vec2(.03, -.05) * size.y;
+    vec3 n = turn(turn(vec3(0., 0., 1.), rot), uView);
+    p += vec3(d, -dot(n.xy, d) / (abs(n.z) < .2 ? .2 : n.z)); // slides along the card's own plane, so it stays behind it
+    vq = q * s; vsize = size; vz = soft;
+    bool raised = tex > 2.5 || (tex > 1.1 && tex < 1.5);
+    gl_Position = raised ? project(p) : vec4(2., 2., 2., 1.);
+    return;
+  }
   vec3 p = turn(turn(vec3(q * size, 0.), rot) + pos, uView);
   vn = turn(turn(vec3(0., 0., 1.), rot), uView);
   vq = q; vz = p.z; vsize = size; vcolor = color; vfoil = foil; vrect = rect; vtex = tex;
@@ -41,9 +56,15 @@ void main(){
 const CARD_FS = `#version 300 es
 precision highp float;
 in vec2 vq; in vec3 vn; in float vz; flat in vec2 vsize; flat in vec3 vcolor; flat in float vfoil; flat in vec4 vrect; flat in float vtex;
-uniform sampler2D uAtlas; uniform sampler2D uBig; uniform vec4 uBack; uniform vec3 uFog; uniform float uTime;
+uniform sampler2D uAtlas; uniform sampler2D uBig; uniform vec4 uBack; uniform vec3 uFog; uniform float uTime; uniform float uShadow;
 out vec4 o;
 void main(){
+  if (uShadow > .5) {
+    vec2 e = abs(vq) - vsize * .5;
+    float far = length(max(e, 0.)) + min(max(e.x, e.y), 0.);
+    o = vec4(0., 0., 0., .5 * (1. - smoothstep(-vz * .5, vz, far)));
+    return;
+  }
   float side = min(vsize.x, vsize.y);
   float r = side * .046;
   vec2 d = abs(vq * vsize) - vsize * .5 + r;
@@ -71,8 +92,6 @@ void main(){
   vec3 stripe = pack ? hue : .8 + .2 * cos(6.2832 * (h * 1.5 + vec3(0., .67, .33)));
   vec3 dodged = pack ? col * .85 + hue * .3 : min(vec3(1.), col / max(1. - stripe, .1));
   col = mix(col, dodged, vfoil * .45);
-  // Packs are puffy: their sides curve away into shadow, which also sets overlapping ones apart
-  if (pack) col *= .38 + .62 * smoothstep(-.02, .17, .5 - abs(vq.x));
   col = mix(col, uFog, clamp((-vz - 250.) / 2600., 0., .92));
   o = vec4(col, 1.) * a;
 }`
@@ -319,6 +338,7 @@ function render(now) {
 
   const time = look.time ?? 1.5
   let last = 0
+  let shadows = false
   for (let i = 0; i < scene.n; i++) {
     const j = i * F
     const o = target(look, i, t)
@@ -347,7 +367,10 @@ function render(now) {
       data[j + 8] = o.c[0]; data[j + 9] = o.c[1]; data[j + 10] = o.c[2]; data[j + 11] = o.foil
       data[j + 12] = o.r[0]; data[j + 13] = o.r[1]; data[j + 14] = o.r[2]; data[j + 15] = o.r[3]; data[j + 16] = o.tex
     }
-    if (data[j + 6] > 0.3) last = i + 1
+    if (data[j + 6] > 0.3) {
+      last = i + 1
+      shadows ||= data[j + 16] === 3 || o.tex === RAISED
+    }
   }
   for (let k = 0; k < 3; k++) scene.fog[k] = mix(scene.fog[k], look.fog[k], calm ? 1 : 0.07)
 
@@ -378,7 +401,17 @@ function render(now) {
   gl.uniform1f(u.uTime, calm ? 0 : now % 1000)
   gl.bindBuffer(gl.ARRAY_BUFFER, scene.buffer)
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, last * F)
+  gl.uniform1f(u.uShadow, 0)
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, last)
+  if (shadows) {
+    gl.uniform1f(u.uShadow, 1)
+    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.depthMask(false)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, last)
+    gl.depthMask(true)
+  }
 
   if (words.on) {
     const age = calm ? 9 : now - words.at

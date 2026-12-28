@@ -386,22 +386,27 @@ function drySlide(s) {
         const angle = (i / n) * TAU + t * 0.12 + scene.spin
         const bob = Math.sin(t * 1.3 + (i / n) * TAU * 3) * 5
         // From the pile in the middle, out into a ring; the card that ended it stays as the prize.
-        const x = hero ? 0 : Math.cos(angle) * min * 0.44
-        const y = hero ? 0 : Math.sin(angle) * min * 0.44
+        const x = hero ? 0 : Math.cos(angle) * min * 0.41
+        const y = hero ? 0 : Math.sin(angle) * min * 0.41
         const deck = hero ? -n - 1 : -i
-        o.x = a.x + mix(0, x, e)
-        o.y = a.y + mix(deck * 1.2, y + bob, e)
-        o.z = mix(deck * 4, hero ? 60 : (i * 20) / n, e) + Math.sin(e * Math.PI) * 260
-        o.rx = mix(-0.25, 0, e)
-        o.ry = hero ? mix(Math.PI, TAU * 2 + Math.sin(t * 0.9) * 0.35, e) : 0
+        // The whole wheel leans back and sways, so it reads as a solid thing.
+        const leanX = -0.2 + Math.sin(t * 0.5) * 0.06
+        const leanY = Math.sin(t * 0.6) * 0.18
+        o.x = mix(0, x, e)
+        o.y = mix(deck * 1.2, y + bob, e)
+        o.z = mix(deck * 4, hero ? 60 : i * 3, e) + Math.sin(e * Math.PI) * 260
+        turn(o, leanX * e, leanY * e, 0)
+        o.x += a.x
+        o.y += a.y
+        o.rx = mix(-0.25, hero ? 0 : leanX, e)
+        o.ry = hero ? mix(Math.PI, TAU * 2 + Math.sin(t * 0.9) * 0.35, e) : leanY * e
         o.rz = hero ? 0 : mix((rand(i) - 0.5) * 0.08, angle - Math.PI / 2, e)
         o.h = mix(h, hero ? h * 1.15 : small, e)
         o.w = o.h / 1.4
-        o.tex = 1
+        o.tex = RAISED
         o.r = SLOT[end ? 'end' : 'Rare'].rect
         o.foil = end && !end.holo ? 0 : 1
         if (hero) return
-        o.h *= mix(1, 0.92, e)
         o.w = (o.h * 460) / 692
         o.tex = 3
         o.r = SLOT.pack.rect
