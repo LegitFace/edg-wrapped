@@ -1,5 +1,4 @@
 // Refreshes levels.js from the game's public level list and leaderboard. Run: node update-levels.mjs
-// GitHub also runs it every week, see .github/workflows/update.yml.
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const levels = {}
