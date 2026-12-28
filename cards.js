@@ -33,6 +33,8 @@ function cover(c, img, x, y, w, h) {
   c.drawImage(img, (width - sw) / 2, (height - sh) / 2, sw, sh, x, y, w, h)
 }
 
+const fullName = (card) => (card.holo ? 'HOLO ' : '') + card.name
+
 function fitFont(c, str, size, max, font) {
   do c.font = font(size)
   while (c.measureText(str).width > max && --size > 6)
@@ -361,11 +363,12 @@ async function drawShare(canvas, s) {
     const mid = (strip + foot) / 2
     c.fillStyle = '#fff'
     // Long names go on two narrower lines, split where the longer line is shortest.
-    const words = card.name.split(' ')
+    const name = fullName(card)
+    const words = name.split(' ')
     const longer = (pair) => (c.measureText(pair[0]).width > c.measureText(pair[1]).width ? pair[0] : pair[1])
     c.font = DISPLAY(46)
-    let lines = [card.name]
-    if (words.length > 1 && c.measureText(card.name).width > room) {
+    let lines = [name]
+    if (words.length > 1 && c.measureText(name).width > room) {
       const splits = words.slice(1).map((_, k) => [words.slice(0, k + 1).join(' '), words.slice(k + 1).join(' ')])
       lines = splits.sort((p, q) => c.measureText(longer(p)).width - c.measureText(longer(q)).width)[0]
     }

@@ -371,7 +371,7 @@ function drySlide(s) {
   return {
     tier: 'Mythic', big: best, rest: 'packs in a row without a Rare or better',
     quip: message('dry', best),
-    sub: ongoing ? 'And it’s still going.' : end ? `${end.name} ended it.` : '',
+    sub: ongoing ? 'And it’s still going.' : end ? `${fullName(end)} ended it.` : '',
     // The number follows the packs as they come out.
     text: (t) => count(Math.round(clamp((t - LEAD) / (step * n)) * best)),
     n: n + (ongoing ? 0 : 1), delay: (i) => rand(i) * 0.25, time: 1,
@@ -421,9 +421,10 @@ function rarestSlide(s) {
   if (!card) return null
   const ring = Math.min(s.cards - 1, 200)
   return {
-    tier: 'Apex', big: card.name, rest: `is your ${s.rarestIs}${card.rank ? `, number ${count(card.rank)} on the list` : ''}`,
+    tier: 'Apex', big: fullName(card), rest: `is your ${s.rarestIs}${card.rank ? `, number ${count(card.rank)} on the list` : ''}`,
     quip: message('rarest', Math.max(TIERS.indexOf(card.tier), 0)),
-    sub: card.p ? `About 1 in ${count(Math.round(1 / card.p))} cards.` : '',
+    // One in ten copies is holo, the same odds the game lists on its level pages.
+    sub: card.p ? `About 1 in ${count(Math.round((card.holo ? 10 : 1) / card.p))} cards.` : '',
     n: 1 + ring, delay: (i) => (i ? rand(i) * 0.8 : 0.1), time: 1.7,
     form: (a) => {
       const h = Math.min(a.h * 0.92, a.w * 1.05)
