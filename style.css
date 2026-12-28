@@ -94,6 +94,8 @@ a { color: inherit; text-underline-offset: .15em; }
 .start :focus-visible { outline-color: #fff; }
 .steps { display: flex; flex-wrap: wrap; gap: 12px; margin: 36px 0 18px; }
 .fine { font-size: .9375rem; color: #f3d9d3; max-width: 38em; }
+summary { width: fit-content; margin-top: 10px; font-weight: 700; cursor: pointer; }
+details p { margin-top: 8px; }
 .credit { grid-column: 1 / -1; max-width: none; }
 .error { font-weight: 700; color: #ffd54a; margin: 14px 0; max-width: 32em; }
 .pack { justify-self: center; width: min(30vw, 46vh, 400px); aspect-ratio: 460 / 692; cursor: pointer; }

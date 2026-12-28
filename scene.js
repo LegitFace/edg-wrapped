@@ -338,7 +338,7 @@ function render(now) {
       data[j + 6] = mix(from[j + 6], o.w, e)
       data[j + 7] = mix(from[j + 7], o.h, e)
     }
-    const src = e > 0.35 ? null : from
+    const src = e > 0.35 || !from[j + 6] ? null : from // a card that was invisible has no old look to keep
     if (src) for (let k = 8; k < F; k++) data[j + k] = src[j + k]
     else {
       data[j + 8] = o.c[0]; data[j + 9] = o.c[1]; data[j + 10] = o.c[2]; data[j + 11] = o.foil

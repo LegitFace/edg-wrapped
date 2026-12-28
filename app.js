@@ -452,7 +452,7 @@ function shareSlide(s) {
 
 const SLIDES = [packsSlide, levelsSlide, copiesSlide, tradesSlide, duelsSlide, drySlide, rarestSlide, shareSlide]
 
-/* Start screen: the pack, built from two pieces so its top can tear off */
+/* Start screen: the pack, one piece until its top tears off */
 
 let hover = 0
 let tearAt = Infinity
@@ -478,6 +478,8 @@ const packLook = () => ({
       o.r = SLOT[Object.keys(INK)[i % 7]].rect
       return
     }
+    const whole = tearAt === Infinity
+    if (whole && i) return
     const tear = clock() - tearAt
     const shake = tear > 0 && tear < 0.6 ? Math.sin(tear * 60) * 0.05 * (tear / 0.6) : 0
     const h = a.h * (1 + hover * 0.06)
@@ -486,7 +488,7 @@ const packLook = () => ({
     const rz = -0.07 + shake
     const top = i === 1
     o.w = (h * 460) / 692
-    o.h = h * (top ? PACK_CUT : 1 - PACK_CUT)
+    o.h = h * (whole ? 1 : top ? PACK_CUT : 1 - PACK_CUT)
     o.x = 0
     o.y = top ? h / 2 - o.h / 2 : -h / 2 + o.h / 2
     o.z = 0
@@ -506,7 +508,7 @@ const packLook = () => ({
     o.y += a.y + Math.sin(t) * 7
     o.tex = 3
     o.foil = 0.35
-    o.r = PACK_RECT[+top]
+    o.r = whole ? SLOT.pack.rect : PACK_RECT[+top]
   },
 })
 const PACK_RECT = [packRect(SLOT.pack.rect, false), packRect(SLOT.pack.rect, true)]
