@@ -94,6 +94,8 @@ function buildStats(data, levels, ranks) {
   const rarest = pulled ?? byRarity[0] ?? null
 
   const trades = list(data.trades).filter((t) => t?.status === 'completed' && inYear(t.resolved_at))
+  const declined = list(data.trades).filter((t) => t?.status === 'rejected' && inYear(t.resolved_at))
+  const declinedByMe = declined.filter((t) => t.from_username !== me.username).length // only the receiver can decline
   const partners = new Map()
   const perDay = new Map()
   for (const t of trades) {
@@ -150,6 +152,8 @@ function buildStats(data, levels, ranks) {
     },
     trades: {
       count: trades.length,
+      declined: declined.length,
+      declinedByMe,
       players: partners.size,
       top: [...partners].sort((a, b) => b[1] - a[1])[0] ?? null,
       days,

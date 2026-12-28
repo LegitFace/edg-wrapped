@@ -332,7 +332,9 @@ async function drawShare(canvas, s) {
     [count(s.cards), 'cards owned'],
     [count(s.owned), `of ${count(s.total)} levels`],
     [count(s.holos), 'holo cards'],
-    s.trades.count && [count(s.trades.count), s.trades.count === 1 ? 'trade' : 'trades'],
+    s.trades.count && (s.trades.declined
+      ? [`${count(s.trades.count)}/${count(s.trades.declined)}`, 'trades accepted / declined']
+      : [count(s.trades.count), s.trades.count === 1 ? 'trade' : 'trades']),
     s.duels.matches.length && [`${count(s.duels.wins)}–${count(s.duels.losses)}`, 'duel record'],
     s.dry.best > 1 && [count(s.dry.best), 'pack dry streak'],
   ].filter(Boolean).slice(0, 6)

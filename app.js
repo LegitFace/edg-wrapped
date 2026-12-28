@@ -255,7 +255,7 @@ function copiesSlide(s) {
 }
 
 function tradesSlide(s) {
-  const { count: total, players, top, days, busiest } = s.trades
+  const { count: total, declined, declinedByMe, players, top, days, busiest } = s.trades
   if (!total) return null
   // Past ten weeks a tile stands for a week, so the calendar still fits.
   const weekly = days.length > 70
@@ -275,10 +275,12 @@ function tradesSlide(s) {
   const list = tiles.flatMap((n, i) => Array.from({ length: Math.ceil(n / share) }, (_, k) => ({ i, k })))
   const tallest = Math.ceil(Math.max(...tiles) / share)
   const n = base + list.length
+  const most = total > 1 && `${count(busiest.count)} of them on ${shortDate(busiest.day)}${players > 1 && top[1] > 1 ? `, ${count(top[1])} with ${top[0]}` : ''}.`
+  const no = [declinedByMe && `declined ${plural(declinedByMe, 'offer')}`, declined > declinedByMe && `got declined ${plural(declined - declinedByMe, 'time')}`].filter(Boolean)
   return {
     tier: 'Epic', big: total, rest: `${total === 1 ? 'trade' : 'trades'} with ${plural(players, 'player')}`,
     quip: message('trades', total),
-    sub: total === 1 ? '' : `${count(busiest.count)} of them on ${shortDate(busiest.day)}${players > 1 && top[1] > 1 ? `, ${count(top[1])} with ${top[0]}` : ''}.`,
+    sub: [most, no.length && `You ${no.join(' and ')}.`].filter(Boolean).join(' '),
     n, delay: (i) => (i < base ? (i / base) * 0.5 : 0.5 + (list[i - base].i / base) * 1.2 + list[i - base].k * 0.02), time: 1.1,
     form: (a) => {
       const down = last - first + 1
