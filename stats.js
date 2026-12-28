@@ -13,6 +13,32 @@ function topPercent(score, { players, scores }) {
 }
 const showPercent = (p) => (p >= 10 ? Math.round(p) : p >= 0.1 ? Math.round(p * 10) / 10 : Math.max(0.01, Math.round(p * 100) / 100))
 
+// Finds the packs of the longest streak without a Rare in the pack history, and the pack that ended it.
+// The game only saves what was inside recent packs, so an older streak can't be found: then this is null.
+function findStreak(openings, levels, best, ongoing) {
+  const packs = openings.filter((p) => Array.isArray(p?.result) && p.result.length).sort((a, b) => a.id - b.id)
+  if (best < 2 || packs.length < best) return null
+  if (ongoing) return { packs: packs.slice(-best), end: null }
+  const lowestRare = Math.max(...Object.values(levels).filter((l) => l.active && l.tier === 'Rare').map((l) => l.rank))
+  // Levels change places over time. One that is only just Rare now may have been Uncommon when it was pulled,
+  // so the border moves up a little until the longest streak is as long as the game says it was.
+  for (let moved = 0; moved <= 20; moved++) {
+    const isRare = (c) => {
+      const l = levels[c?.level]
+      return l && l.tier !== 'Common' && l.tier !== 'Uncommon' && !(l.tier === 'Rare' && l.rank > lowestRare - moved)
+    }
+    let start = 0
+    let longest = [0, 0]
+    packs.forEach((p, i) => {
+      if (!p.result.some(isRare)) return
+      if (i - start > longest[1] - longest[0]) longest = [start, i]
+      start = i + 1
+    })
+    if (longest[1] - longest[0] === best) return { packs: packs.slice(...longest), end: packs[longest[1]] }
+  }
+  return null
+}
+
 // Turns a "Download my data" export into the numbers the slides show.
 function buildStats(data, levels, ranks) {
   if (typeof data?.account?.username !== 'string' || !data.account.username.trim() || !Array.isArray(data.cards)) {
@@ -80,6 +106,15 @@ function buildStats(data, levels, ranks) {
     .sort((a, b) => a.created_at - b.created_at)
   const matches = duels.filter((d) => !d.bot && d.you_won != null).map((d) => !!d.you_won)
 
+  const dryBest = num(me.dry_best)
+  const dryOngoing = dryBest > 0 && me.dry_streak === me.dry_best
+  const streak = findStreak(list(data.packOpenings), levels, dryBest, dryOngoing)
+  const isLow = (c) => c.tier === 'Common' || c.tier === 'Uncommon'
+  const inPack = (p) => p.result
+    .map((c) => ({ name: '', rank: null, tier: null, value: 0, yt: '', ...levels[c?.level], holo: !!c?.holo }))
+    .sort((a, b) => b.value - a.value)
+  const lows = [...copies.values()].filter((c) => c.yt && isLow(c))
+
   return {
     username: me.username,
     // Only Discord's image server, so a doctored file can't point the page anywhere else.
@@ -101,7 +136,13 @@ function buildStats(data, levels, ranks) {
     gallery,
     wall,
     rarest,
-    dry: { best: num(me.dry_best), ongoing: num(me.dry_best) > 0 && me.dry_streak === me.dry_best },
+    dry: {
+      best: dryBest,
+      ongoing: dryOngoing,
+      // One card per pack, its best that isn't Rare today. When the packs aren't in the file, the player's own low cards stand in.
+      cards: streak ? streak.packs.slice(-44).map((p) => inPack(p).find(isLow)).filter(Boolean) : lows.filter((_, i) => i % Math.ceil(lows.length / 44) === 0),
+      end: streak?.end ? inPack(streak.end)[0] : null,
+    },
     trades: {
       count: trades.length,
       players: partners.size,

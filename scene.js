@@ -108,6 +108,7 @@ const SLOT = {
   Common: slot(1240, 1020, 390, 546), Rare: slot(1640, 1020, 390, 546),
   Uncommon: slot(1460, 0, 260, 364), Epic: slot(1730, 0, 260, 364),
   Legendary: slot(1460, 374, 260, 364), Mythic: slot(1730, 374, 260, 364), Apex: slot(1240, 1576, 260, 364),
+  end: slot(1510, 1576, 330, 462),
 }
 const PACK_CUT = 0.09 // share of the pack that tears off
 const packRect = ([x, y, w, h], top) => (top ? [x, y, w, h * PACK_CUT] : [x, y + h * PACK_CUT, w, h * (1 - PACK_CUT)])

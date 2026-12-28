@@ -51,7 +51,7 @@ assert.deepEqual([s.rarest.name, s.rarest.holo], ['Top', true], 'the holo copy w
 assert.deepEqual([s.trades.count, s.trades.players, s.trades.top], [3, 2, ['Ann', 2]], 'only completed 2026 trades')
 assert.deepEqual(s.trades.days.map((d) => d.count), [1, 0, 0, 2], 'quiet days are kept')
 assert.deepEqual(s.duels, { matches: [true, false], wins: 1, losses: 1, botWins: 1 })
-assert.deepEqual(s.dry, { best: 4, ongoing: true })
+assert.deepEqual([s.dry.best, s.dry.ongoing, s.dry.end], [4, true, null])
 assert.equal(s.avatar, 'https://cdn.discordapp.com/avatars/1/a.png')
 assert.deepEqual([s.colors, s.theme], [['#54e0ff', '#54e0ff'], '#05fbff'], 'a bad second colour falls back to the first')
 
@@ -59,6 +59,15 @@ const board = { players: 1000, scores: [[1, 900], [11, 500], [101, 100], [600, 1
 assert.deepEqual([9999, 900, 700, 500, 300].map((score) => topPercent(score, board)), [0.1, 0.1, 0.6, 1.1, 5.6])
 assert.deepEqual([topPercent(10, board), topPercent(1, board)], [null, null], 'the lower half gets no badge')
 assert.deepEqual([0.001, 0.034, 1.23, 1.3, 12.1].map(showPercent), [0.01, 0.03, 1.2, 1.3, 12])
+
+// a: Rare, near the border; r: Rare; c: Common
+const tiers = { r: { name: 'R', rank: 100, tier: 'Rare', value: 50, active: true }, a: { name: 'A', rank: 260, tier: 'Rare', value: 20, active: true }, c: { name: 'C', rank: 900, tier: 'Common', value: 1, active: true } }
+const dry = (packs, best, now = 0) => buildStats({ account: { username: 'Me', dry_best: best, dry_streak: now }, cards: [], packOpenings: [...packs].map((level, id) => ({ id, result: level === '-' ? [] : [{ level: 'c' }, { level, holo: level === 'r' }] })).reverse() }, tiers).dry
+const names = (d) => [d.cards.map((c) => c.name).join(''), d.end?.name, d.end?.holo]
+assert.deepEqual(names(dry('--rcccrc', 3)), ['CCC', 'R', true], 'finds the streak and the card that ended it')
+assert.deepEqual(names(dry('rccacrc', 4)), ['CCCC', 'R', true], 'a level that has since become Rare')
+assert.deepEqual(names(dry('rcrcc', 2, 2)), ['CC', undefined, undefined], 'still going')
+assert.deepEqual(names(dry('--rcrcr', 9)), ['', undefined, undefined], 'older than the saved packs')
 
 const spring = buildStats({ account: { username: 'Me' }, cards: [], trades: [trade('Me', 'Ann', at(9, 1)), trade('Me', 'Ann', at(9, 10))] }, levels)
 assert.deepEqual([spring.trades.days.length, spring.trades.days.at(-1).count], [10, 1], 'a clock change at midnight loses no trades')

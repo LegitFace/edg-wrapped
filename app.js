@@ -49,21 +49,24 @@ function loadSamples() {
 
 // `hold` keeps the start screen's cards on the sheet until the pack is open.
 function loadFaces(s, hold) {
-  // Half the sheet is the rarest cards, the rest a spread over everything else the player owns.
-  const rest = s.gallery.slice(35)
-  const picks = [...s.gallery.slice(0, 35), ...Array.from({ length: Math.min(35, rest.length) }, (_, i) => rest[Math.floor((i / 35) * rest.length)])]
+  // The end of the sheet is for the dry streak. Half of what is left is the rarest cards, the rest a spread over everything else the player owns.
+  const streak = s.dry.cards
+  const half = Math.floor((CELLS - streak.length) / 2)
+  const rest = s.gallery.slice(half)
+  const picks = [...s.gallery.slice(0, half), ...Array.from({ length: Math.min(half, rest.length) }, (_, i) => rest[Math.floor((i / half) * rest.length)])]
   // Without any pictures the cards are plain, so there is always at least one face.
   if (!picks.length) picks.push({ name: '', tier: 'Common' })
   faces = picks.length
   holos = picks.map((card) => (card.holo ? 1 : 0))
-  picks.forEach(async (card, i) => {
+  const cells = [...picks.map((card, i) => [i, card]), ...streak.map((card, i) => [CELLS - 1 - i, card])]
+  cells.forEach(async ([i, card]) => {
     const art = card.yt && loadImage(thumb(card.yt))
     await hold
     if (s === stats) paintFace(i, card, null)
     const img = await art
     if (img && s === stats) paintFace(i, card, img)
   })
-  for (const [name, card] of [['one', s.mostCopies[0]], ['two', s.rarest]]) {
+  for (const [name, card] of [['one', s.mostCopies[0]], ['two', s.rarest], ['end', s.dry.end]]) {
     if (!card) continue
     // Only the rarest card is drawn as a holo; "most copies" counts both kinds.
     const shown = name === 'one' ? { ...card, holo: false } : card
@@ -363,7 +366,7 @@ function duelsSlide(s) {
 }
 
 function drySlide(s) {
-  const { best, ongoing } = s.dry
+  const { best, ongoing, cards, end } = s.dry
   if (best < 2) return null
   const n = Math.min(best, 44)
   const step = Math.min(0.2, 3.4 / n)
@@ -371,7 +374,7 @@ function drySlide(s) {
   return {
     tier: 'Mythic', big: best, rest: 'packs in a row without a Rare or better',
     quip: message('dry', best),
-    sub: ongoing ? 'And it’s still going.' : '',
+    sub: ongoing ? 'And it’s still going.' : end ? `${end.name} ended it.` : '',
     // The number follows the cards as they turn over.
     text: (t) => count(Math.round(clamp((t - LEAD) / (step * n)) * best)),
     n: n + (ongoing ? 0 : 1), delay: (i) => rand(i) * 0.25, time: 1,
@@ -397,9 +400,10 @@ function drySlide(s) {
         o.rz = hero ? 0 : mix((rand(i) - 0.5) * 0.08, angle - Math.PI / 2, e)
         o.h = mix(h, hero ? h * 1.15 : small, e)
         o.w = o.h / 1.4
-        o.tex = 1
-        o.r = hero ? SLOT.Rare.rect : SLOT.Common.rect
-        o.foil = hero ? 0.8 : 0
+        const cell = i % cards.length
+        o.tex = hero || !cards.length ? 1 : 0
+        o.r = hero ? SLOT[end ? 'end' : 'Rare'].rect : cards.length ? RECTS[CELLS - 1 - cell] : SLOT.Common.rect
+        o.foil = hero ? (end && !end.holo ? 0 : 1) : cards[cell]?.holo ? 1 : 0
       }
     },
   }
