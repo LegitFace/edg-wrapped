@@ -421,7 +421,7 @@ function drySlide(s) {
 function rarestSlide(s) {
   const card = s.rarest
   if (!card) return null
-  const ring = Math.min(s.cards - 1, 200)
+  const ring = clamp(s.cards - 1, 0, 200)
   return {
     tier: 'Apex', big: fullName(card), rest: `is your ${s.rarestIs}${card.rank ? `, number ${count(card.rank)} on the list` : ''}`,
     quip: message('rarest', Math.max(TIERS.indexOf(card.tier), 0)),

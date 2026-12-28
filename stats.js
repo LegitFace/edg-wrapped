@@ -80,19 +80,20 @@ function buildStats(data, levels, ranks) {
   for (const c of cards) copies.set(c.id, { ...c, holo: c.holo || !!copies.get(c.id)?.holo, count: c.count + (copies.get(c.id)?.count ?? 0) })
   const mostCopies = [...copies.values()].sort((a, b) => b.count - a.count).slice(0, 3)
   const gallery = [...copies.values()].filter((c) => c.yt).sort((a, b) => b.value - a.value)
-  // Copies that came in through trades, minus those that left. Owning more than that means at least one was pulled.
-  const traded = new Map()
+  // Copies left now, plus those traded away, minus those that came from trades: what remains was pulled.
+  const pulls = new Map(cards.map((c) => [`${c.id} ${c.holo}`, { card: c, n: c.count }]))
   for (const t of list(data.trades).filter((t) => t?.status === 'completed')) {
     const myId = t.from_username === me.username ? t.from_user : t.to_user
-    for (const c of list(t.cards)) {
-      const key = `${c?.level} ${!!c?.holo}`
-      traded.set(key, (traded.get(key) ?? 0) + num(c?.count) * (c?.from_user === myId ? -1 : 1))
+    for (const c of list(t.cards).filter((c) => levels[c?.level])) {
+      const key = `${c.level} ${!!c.holo}`
+      if (!pulls.has(key)) pulls.set(key, { card: { ...levels[c.level], id: c.level, holo: !!c.holo, count: 0 }, n: 0 })
+      pulls.get(key).n += num(c.count) * (c.from_user === myId ? 1 : -1)
     }
   }
   const worth = (c) => c.value * (c.holo ? 3 : 1) // the game values a holo at three times the normal card
-  const byRarity = [...cards].sort((a, b) => worth(b) - worth(a) || b.holo - a.holo)
-  const pulled = byRarity.find((c) => c.count > (traded.get(`${c.id} ${c.holo}`) ?? 0))
-  const rarest = pulled ?? byRarity[0] ?? null
+  const byRarity = (rows) => rows.sort((a, b) => worth(b) - worth(a) || b.holo - a.holo)[0]
+  const pulled = byRarity([...pulls.values()].filter((p) => p.n > 0).map((p) => p.card))
+  const rarest = pulled ?? byRarity([...cards]) ?? null
 
   const trades = list(data.trades).filter((t) => t?.status === 'completed' && inYear(t.resolved_at))
   // Some people cancel an offer they got instead of declining it. A sender who cancels only takes their own offer back.
