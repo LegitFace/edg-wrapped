@@ -34,6 +34,8 @@ function cover(c, img, x, y, w, h) {
 }
 
 const HOLO = ['#f0abfc', '#67e8f9', '#fde68a']
+// One in ten copies is holo, the same odds the game lists on its level pages.
+const odds = (card) => (card.p ? `1 in ${count(Math.round((card.holo ? 10 : 1) / card.p))} cards` : '')
 const fullName = (card) => (card.holo ? 'HOLO ' : '') + card.name
 
 function fitFont(c, str, size, max, font) {
@@ -279,7 +281,7 @@ async function drawShare(canvas, s) {
   const top = s.mostCopies[0]
   const picks = [
     top && { card: { ...top, holo: false }, label: 'Most owned', note: `${count(top.count)} ${top.count === 1 ? 'copy' : 'copies'}` },
-    s.rarest && { card: s.rarest, label: s.rarestIs.replace('r', 'R'), note: [s.rarest.rank && `#${count(s.rarest.rank)}`, s.rarest.tier].filter(Boolean).join('  ·  ') },
+    s.rarest && { card: s.rarest, label: s.rarestIs.replace('r', 'R'), note: [s.rarest.rank && `#${count(s.rarest.rank)}`, s.rarest.tier].filter(Boolean).join('  ·  '), small: odds(s.rarest) },
   ].filter(Boolean)
   const [arts, avatar] = await Promise.all([
     Promise.all(picks.map(({ card }) => loadArt(card.yt))),
@@ -358,7 +360,7 @@ async function drawShare(canvas, s) {
   c.fillRect(0, strip, W, foot - strip)
   const w = 216
   const h = w * 1.4
-  picks.forEach(({ card, label, note }, i) => {
+  picks.forEach(({ card, label, note, small }, i) => {
     const x = M + i * (col + 40)
     c.save()
     c.translate(x + w / 2, (strip + foot) / 2)
@@ -382,7 +384,7 @@ async function drawShare(canvas, s) {
 
     const tx = x + w + 32
     const room = col - w - 32
-    const mid = (strip + foot) / 2
+    const mid = (strip + foot) / 2 - (small ? 16 : 0)
     c.fillStyle = '#fff'
     // Long names go on two narrower lines, split where the longer line is shortest.
     const name = fullName(card)
@@ -401,6 +403,11 @@ async function drawShare(canvas, s) {
     c.font = BODY(28)
     c.fillText(label, tx, first - size - 6)
     c.fillText(note, tx, bottom + 46, room)
+    if (small) {
+      c.fillStyle = '#cbc6d3'
+      c.font = BODY(22)
+      c.fillText(small, tx, bottom + 80, room)
+    }
   })
 
   // Footer

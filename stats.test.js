@@ -82,6 +82,11 @@ assert.deepEqual(rarestOf([['a', 1], ['b', 3]], [swap([], ['a'])]), ['Low', 'rar
 assert.deepEqual(rarestOf([['a', 1], ['b', 3]], [swap(['a'], ['a'])]), ['Top', 'rarest pull'], 'traded one away and got one back')
 assert.deepEqual(rarestOf([['a', 1]], [swap([], ['a'])]), ['Top', 'rarest card'], 'everything came from trades')
 
+const list = { one: level('One', 1, 'Apex', 10000), six: level('Six', 6, 'Mythic', 3400), seven: level('Seven', 7, 'Mythic', 3300) }
+const best = (...cards) => buildStats({ account: { username: 'Me' }, cards: cards.map(([level, holo]) => ({ level, holo, count: 1 })) }, list).rarest.name
+assert.equal(best(['six', false], ['seven', true]), 'Seven', 'a holo is worth three normal cards')
+assert.equal(best(['one', false], ['seven', true]), 'One', 'but not more than that')
+
 const spring = buildStats({ account: { username: 'Me' }, cards: [], trades: [trade('Me', 'Ann', at(9, 1)), trade('Me', 'Ann', at(9, 10))] }, levels)
 assert.deepEqual([spring.trades.days.length, spring.trades.days.at(-1).count], [10, 1], 'a clock change at midnight loses no trades')
 

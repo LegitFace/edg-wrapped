@@ -425,8 +425,7 @@ function rarestSlide(s) {
   return {
     tier: 'Apex', big: fullName(card), rest: `is your ${s.rarestIs}${card.rank ? `, number ${count(card.rank)} on the list` : ''}`,
     quip: message('rarest', Math.max(TIERS.indexOf(card.tier), 0)),
-    // One in ten copies is holo, the same odds the game lists on its level pages.
-    sub: card.p ? `About 1 in ${count(Math.round((card.holo ? 10 : 1) / card.p))} cards.` : '',
+    sub: card.p ? `About ${odds(card)}.` : '',
     n: 1 + ring, delay: (i) => (i ? rand(i) * 0.8 : 0.1), time: 1.7,
     form: (a) => {
       const h = Math.min(a.h * 0.92, a.w * 1.05)

@@ -89,7 +89,8 @@ function buildStats(data, levels, ranks) {
       traded.set(key, (traded.get(key) ?? 0) + num(c?.count) * (c?.from_user === myId ? -1 : 1))
     }
   }
-  const byRarity = [...cards].sort((a, b) => b.value - a.value || b.holo - a.holo)
+  const worth = (c) => c.value * (c.holo ? 3 : 1) // the game values a holo at three times the normal card
+  const byRarity = [...cards].sort((a, b) => worth(b) - worth(a) || b.holo - a.holo)
   const pulled = byRarity.find((c) => c.count > (traded.get(`${c.id} ${c.holo}`) ?? 0))
   const rarest = pulled ?? byRarity[0] ?? null
 
