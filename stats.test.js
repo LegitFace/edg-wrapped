@@ -63,11 +63,11 @@ assert.deepEqual([0.001, 0.034, 1.23, 1.3, 12.1].map(showPercent), [0.01, 0.03, 
 // a: Rare, near the border; r: Rare; c: Common
 const tiers = { r: { name: 'R', rank: 100, tier: 'Rare', value: 50, active: true }, a: { name: 'A', rank: 260, tier: 'Rare', value: 20, active: true }, c: { name: 'C', rank: 900, tier: 'Common', value: 1, active: true } }
 const dry = (packs, best, now = 0) => buildStats({ account: { username: 'Me', dry_best: best, dry_streak: now }, cards: [], packOpenings: [...packs].map((level, id) => ({ id, result: level === '-' ? [] : [{ level: 'c' }, { level, holo: level === 'r' }] })).reverse() }, tiers).dry
-const names = (d) => [d.cards.map((c) => c.name).join(''), d.end?.name, d.end?.holo]
-assert.deepEqual(names(dry('--rcccrc', 3)), ['CCC', 'R', true], 'finds the streak and the card that ended it')
-assert.deepEqual(names(dry('rccacrc', 4)), ['CCCC', 'R', true], 'a level that has since become Rare')
-assert.deepEqual(names(dry('rcrcc', 2, 2)), ['CC', undefined, undefined], 'still going')
-assert.deepEqual(names(dry('--rcrcr', 9)), ['', undefined, undefined], 'older than the saved packs')
+const ended = (d) => [d.end?.name, d.end?.holo]
+assert.deepEqual(ended(dry('--rcccrac', 3)), ['R', true], 'finds the card that ended the streak')
+assert.deepEqual(ended(dry('rccacrc', 4)), ['R', true], 'a level that has since become Rare')
+assert.equal(dry('rcrcc', 2, 2).end, null, 'still going')
+assert.equal(dry('--rcrcr', 9).end, null, 'older than the saved packs')
 
 const spring = buildStats({ account: { username: 'Me' }, cards: [], trades: [trade('Me', 'Ann', at(9, 1)), trade('Me', 'Ann', at(9, 10))] }, levels)
 assert.deepEqual([spring.trades.days.length, spring.trades.days.at(-1).count], [10, 1], 'a clock change at midnight loses no trades')

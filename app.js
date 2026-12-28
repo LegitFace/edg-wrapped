@@ -49,17 +49,14 @@ function loadSamples() {
 
 // `hold` keeps the start screen's cards on the sheet until the pack is open.
 function loadFaces(s, hold) {
-  // The end of the sheet is for the dry streak. Half of what is left is the rarest cards, the rest a spread over everything else the player owns.
-  const streak = s.dry.cards
-  const half = Math.floor((CELLS - streak.length) / 2)
-  const rest = s.gallery.slice(half)
-  const picks = [...s.gallery.slice(0, half), ...Array.from({ length: Math.min(half, rest.length) }, (_, i) => rest[Math.floor((i / half) * rest.length)])]
+  // Half the sheet is the rarest cards, the rest a spread over everything else the player owns.
+  const rest = s.gallery.slice(35)
+  const picks = [...s.gallery.slice(0, 35), ...Array.from({ length: Math.min(35, rest.length) }, (_, i) => rest[Math.floor((i / 35) * rest.length)])]
   // Without any pictures the cards are plain, so there is always at least one face.
   if (!picks.length) picks.push({ name: '', tier: 'Common' })
   faces = picks.length
   holos = picks.map((card) => (card.holo ? 1 : 0))
-  const cells = [...picks.map((card, i) => [i, card]), ...streak.map((card, i) => [CELLS - 1 - i, card])]
-  cells.forEach(async ([i, card]) => {
+  picks.forEach(async (card, i) => {
     const art = card.yt && loadImage(thumb(card.yt))
     await hold
     if (s === stats) paintFace(i, card, null)
@@ -366,7 +363,7 @@ function duelsSlide(s) {
 }
 
 function drySlide(s) {
-  const { best, ongoing, cards, end } = s.dry
+  const { best, ongoing, end } = s.dry
   if (best < 2) return null
   const n = Math.min(best, 44)
   const step = Math.min(0.2, 3.4 / n)
@@ -375,7 +372,7 @@ function drySlide(s) {
     tier: 'Mythic', big: best, rest: 'packs in a row without a Rare or better',
     quip: message('dry', best),
     sub: ongoing ? 'And it’s still going.' : end ? `${end.name} ended it.` : '',
-    // The number follows the cards as they turn over.
+    // The number follows the packs as they come out.
     text: (t) => count(Math.round(clamp((t - LEAD) / (step * n)) * best)),
     n: n + (ongoing ? 0 : 1), delay: (i) => rand(i) * 0.25, time: 1,
     form: (a) => {
@@ -388,7 +385,7 @@ function drySlide(s) {
         const e = smooth(outCubic(p))
         const angle = (i / n) * TAU + t * 0.12 + scene.spin
         const bob = Math.sin(t * 1.3 + (i / n) * TAU * 3) * 5
-        // From the deck in the middle, out into a ring; the last card stays as the prize.
+        // From the pile in the middle, out into a ring of opened packs; the card that ended it stays as the prize.
         const x = hero ? 0 : Math.cos(angle) * min * 0.44
         const y = hero ? 0 : Math.sin(angle) * min * 0.44
         const deck = hero ? -n - 1 : -i
@@ -396,14 +393,20 @@ function drySlide(s) {
         o.y = a.y + mix(deck * 1.2, y + bob, e)
         o.z = mix(deck * 4, hero ? 60 : (i * 20) / n, e) + Math.sin(e * Math.PI) * 260
         o.rx = mix(-0.25, 0, e)
-        o.ry = mix(Math.PI, hero ? TAU * 2 + Math.sin(t * 0.9) * 0.35 : 0, e)
+        o.ry = hero ? mix(Math.PI, TAU * 2 + Math.sin(t * 0.9) * 0.35, e) : 0
         o.rz = hero ? 0 : mix((rand(i) - 0.5) * 0.08, angle - Math.PI / 2, e)
         o.h = mix(h, hero ? h * 1.15 : small, e)
         o.w = o.h / 1.4
-        const cell = i % cards.length
-        o.tex = hero || !cards.length ? 1 : 0
-        o.r = hero ? SLOT[end ? 'end' : 'Rare'].rect : cards.length ? RECTS[CELLS - 1 - cell] : SLOT.Common.rect
-        o.foil = hero ? (end && !end.holo ? 0 : 1) : cards[cell]?.holo ? 1 : 0
+        o.tex = 1
+        o.r = SLOT[end ? 'end' : 'Rare'].rect
+        o.foil = end && !end.holo ? 0 : 1
+        if (hero) return
+        const open = p > 0.4
+        o.w = (o.h * 460) / 692
+        if (open) o.h *= 1 - PACK_CUT
+        o.tex = 3
+        o.r = open ? PACK_RECT[0] : SLOT.pack.rect
+        o.foil = 0.35
       }
     },
   }
