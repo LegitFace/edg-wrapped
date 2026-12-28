@@ -71,7 +71,7 @@ function packsSlide(s) {
     tier: 'Common', wide: true, big: s.packs, rest: s.packs === 1 ? 'pack opened' : 'packs opened',
     quip: message('packs', s.packs),
     sub: `You own ${plural(s.cards, 'card')}, ${count(s.holos)} of them holo.`,
-    n, time: 2.2, delay: (i) => rand(i) * 0.9,
+    n, keep: Math.min(n, 400), time: 2.2, delay: (i) => rand(i) * 0.9,
     form: (a) => {
       const portrait = scene.W < scene.H
       const inner = portrait ? scene.W * 0.72 : Math.max(scene.W * 0.36, 330)
@@ -171,7 +171,7 @@ function copiesSlide(s) {
     tier: 'Rare', big: first.name, rest: `is the card you own most, with ${count(first.count)} copies`,
     quip: message('copies', first.count),
     sub: next.length ? `Next up: ${next.map((c) => `${c.name} (${count(c.count)})`).join(' and ')}.` : '',
-    n: n + storm, delay: (i) => (i < n ? (i / n) * 1.1 : 0.4 + rand(i) * 1.4), time: 1.5,
+    n: n + storm, keep: n, delay: (i) => (i < n ? (i / n) * 1.1 : 0.4 + rand(i) * 1.4), time: 1.5,
     form: (a) => {
       if (n < 20) {
         // A few copies are held up like a hand of cards.
@@ -586,7 +586,9 @@ function go(i) {
   appear(text.querySelector('.quip'), 900)
   if (slide.sub) appear(text.querySelector('.sub'), 1100)
 
-  const look = { n: slide.n, delay: slide.delay, time: slide.time, fog: rgb(INK[slide.tier]) }
+  // Each slide is judged on its own, once its opening rush is over.
+  Object.assign(pace, { ms: 16, since: performance.now() + 1000 })
+  const look = { n: slide.n, keep: slide.keep, delay: slide.delay, time: slide.time, fog: rgb(INK[slide.tier]) }
   current = { node, slide, look }
   layout()
   const now = clock()
@@ -778,7 +780,24 @@ addEventListener('resize', () => {
   layout()
 })
 
+// Slow devices get fewer loose cards. A slide's `keep` is how many it can't do without.
+const pace = { last: 0, ms: 16, since: 2000, goal: MAX, limit: MAX }
+function keepPace() {
+  const now = performance.now()
+  const ms = now - pace.last
+  pace.last = now
+  if (ms > 250) return // a one-off hitch or a hidden tab
+  pace.ms = mix(pace.ms, Math.min(ms, 60), 0.05)
+  if (pace.ms > 22 && pace.goal > 1250 && now - pace.since > 1500) {
+    pace.goal /= 2
+    pace.since = now
+  }
+  pace.limit = mix(pace.limit, pace.goal, 0.05)
+  scene.n = Math.max(Math.ceil(pace.limit), scene.look.keep ?? scene.look.n)
+}
+
 function frame() {
+  keepPace()
   if (!calm) {
     scene.mx = mix(scene.mx, mx, 0.07)
     scene.my = mix(scene.my, my, 0.07)
@@ -798,7 +817,6 @@ function frame() {
 }
 
 resizeScene()
-scene.n = MAX
 const drawBlanks = () => {
   for (const tier of Object.keys(INK).slice(0, 7)) drawSlot(tier, (...a) => drawFace(...a, { tier }, null))
 }

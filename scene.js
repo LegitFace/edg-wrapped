@@ -84,7 +84,7 @@ precision highp float; in vec2 uv; uniform sampler2D uText; uniform float uAlpha
 void main(){ o = texture(uText, uv) * uAlpha; }`
 
 const scene = {
-  ok: false, W: 1, H: 1, D: 1000, n: 0, spin: 0, spinV: 0, drag: false,
+  ok: false, W: 1, H: 1, D: 1000, n: MAX, spin: 0, spinV: 0, drag: false,
   mx: 0, my: 0, px: 0, py: 0, // eased pointer (-1..1) and pointer in world pixels
   data: new Float32Array(MAX * F), from: new Float32Array(MAX * F),
   look: null, start: 0, fog: [0.92, 0.93, 0.95],
@@ -121,63 +121,77 @@ function drawSlot(name, paint) {
 }
 
 let programs, textTex, quad
-if (gl) {
-  const build = (vs, fs) => {
-    const p = gl.createProgram()
-    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-      const sh = gl.createShader(type)
-      gl.shaderSource(sh, src)
-      gl.compileShader(sh)
-      gl.attachShader(p, sh)
+function setupScene() {
+  if (gl) {
+    const build = (vs, fs) => {
+      const p = gl.createProgram()
+      for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+        const sh = gl.createShader(type)
+        gl.shaderSource(sh, src)
+        gl.compileShader(sh)
+        gl.attachShader(p, sh)
+      }
+      gl.linkProgram(p)
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        console.error(gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s)).join('\n'))
+        return null
+      }
+      const u = {}
+      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+        const { name } = gl.getActiveUniform(p, i)
+        u[name] = gl.getUniformLocation(p, name)
+      }
+      return { p, u }
     }
-    gl.linkProgram(p)
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-      console.error(gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s)).join('\n'))
-      return null
-    }
-    const u = {}
-    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
-      const { name } = gl.getActiveUniform(p, i)
-      u[name] = gl.getUniformLocation(p, name)
-    }
-    return { p, u }
+    programs = { card: build(CARD_VS, CARD_FS), text: build(TEXT_VS, TEXT_FS) }
+    scene.ok = !!(programs.card && programs.text)
   }
-  programs = { card: build(CARD_VS, CARD_FS), text: build(TEXT_VS, TEXT_FS) }
-  scene.ok = !!(programs.card && programs.text)
-}
-if (scene.ok) {
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
-  quad = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad)
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW)
-  gl.enableVertexAttribArray(0)
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
-  scene.buffer = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, scene.buffer)
-  gl.bufferData(gl.ARRAY_BUFFER, scene.data.byteLength, gl.DYNAMIC_DRAW)
-  let offset = 0
-  ;[3, 3, 2, 3, 1, 4, 1].forEach((size, i) => {
-    gl.enableVertexAttribArray(i + 1)
-    gl.vertexAttribPointer(i + 1, size, gl.FLOAT, false, F * 4, offset * 4)
-    gl.vertexAttribDivisor(i + 1, 1)
-    offset += size
-  })
-  const texture = (unit, mips) => {
-    const t = gl.createTexture()
-    gl.activeTexture(gl.TEXTURE0 + unit)
-    gl.bindTexture(gl.TEXTURE_2D, t)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    return t
+  if (scene.ok) {
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    quad = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+    scene.buffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, scene.buffer)
+    gl.bufferData(gl.ARRAY_BUFFER, scene.data.byteLength, gl.DYNAMIC_DRAW)
+    let offset = 0
+    ;[3, 3, 2, 3, 1, 4, 1].forEach((size, i) => {
+      gl.enableVertexAttribArray(i + 1)
+      gl.vertexAttribPointer(i + 1, size, gl.FLOAT, false, F * 4, offset * 4)
+      gl.vertexAttribDivisor(i + 1, 1)
+      offset += size
+    })
+    const texture = (unit, mips) => {
+      const t = gl.createTexture()
+      gl.activeTexture(gl.TEXTURE0 + unit)
+      gl.bindTexture(gl.TEXTURE_2D, t)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      return t
+    }
+    atlas.unit = 0
+    big.unit = 1
+    texture(0, true)
+    texture(1, true)
+    textTex = texture(2, false)
   }
-  atlas.unit = 0
-  big.unit = 1
-  texture(0, true)
-  texture(1, true)
-  textTex = texture(2, false)
+  document.body.classList.toggle('flat', !scene.ok)
 }
-document.body.classList.toggle('flat', !scene.ok)
+setupScene()
+// Phones short on memory drop the 3D view. The page shows plain text until it comes back.
+view.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault()
+  scene.ok = false
+  document.body.classList.add('flat')
+})
+view.addEventListener('webglcontextrestored', () => {
+  setupScene()
+  atlas.dirty = big.dirty = true
+  layout()
+})
 
 let lastUpload = 0
 function uploadSheets(now) {
