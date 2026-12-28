@@ -282,7 +282,7 @@ async function drawShare(canvas, s) {
   const size = fitFont(c, s.username, 124, W - M - left, DISPLAY)
   const line = head / 2 + (size * 0.73 - (s.top ? 134 : 58)) / 2 // keeps the name and what is under it in the middle
   c.fillText(s.username, left, line)
-  const since = s.since && `Playing since ${new Date(s.since).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`
+  const since = s.since && `Playing since ${new Date(s.since).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`
   c.font = BODY(34)
   c.fillText([s.clan && `[${s.clan}]`, since].filter(Boolean).join('  ·  '), left, line + 58, W - M - left)
   if (s.top) {
