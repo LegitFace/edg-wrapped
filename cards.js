@@ -179,17 +179,25 @@ function drawFace(c, x, y, w, h, card, img) {
   c.restore()
 }
 
-// Rainbow foil for flat images; in the 3D scene the shader does this, so it moves with the light.
-function drawFoil(c, x, y, w, h) {
-  const colors = ['#ff8fa3', '#ffd38f', '#fff59e', '#a6f7c9', '#9fe3ff', '#c3b6ff', '#ffa6ec']
-  const g = c.createLinearGradient(x, y + h * 0.2, x + w * 1.3, y + h * 0.8)
-  for (let i = 0; i <= 21; i++) g.addColorStop(i / 21, colors[i % 7])
-  c.globalCompositeOperation = 'color-dodge'
-  c.globalAlpha = 0.4
-  c.fillStyle = g
-  c.fillRect(x, y, w, h)
-  c.globalCompositeOperation = 'source-over'
-  c.globalAlpha = 1
+// Rainbow foil for the share image: the same formula as the card shader in scene.js, so both look alike.
+function drawFoil(c) {
+  const { width, height } = c.canvas
+  const image = c.getImageData(0, 0, width, height)
+  const px = image.data
+  for (let y = 0, i = 0; y < height; y++) {
+    for (let x = 0; x < width; x++, i += 4) {
+      const u = x / width
+      const v = y / height
+      const hue = (u * 0.75 + v * 0.95) * 1.5 + 0.1
+      const shine = 34 * Math.exp(-(((u * 0.8 + v - 0.72) / 0.16) ** 2)) // light catching the foil
+      for (let k = 0; k < 3; k++) {
+        const stripe = 0.8 + 0.2 * Math.cos(Math.PI * 2 * (hue + [0, 0.67, 0.33][k]))
+        const dodged = Math.min(255, px[i + k] / Math.max(1 - stripe, 0.1))
+        px[i + k] = px[i + k] * 0.55 + dodged * 0.45 + shine
+      }
+    }
+  }
+  c.putImageData(image, 0, 0)
 }
 
 function drawBack(c, x, y, w, h, demon) {
@@ -244,8 +252,7 @@ async function drawShare(canvas, s) {
   const W = (canvas.width = 1080)
   const H = (canvas.height = 1350)
   const M = 60
-  // Software drawing: Chrome's GPU canvas drops the foil's color-dodge.
-  const c = canvas.getContext('2d', { willReadFrequently: true })
+  const c = canvas.getContext('2d')
   const five = s.rarest ? [s.rarest, ...s.gallery.filter((g) => g.id !== s.rarest.id)].slice(0, 5) : []
   const [arts, avatar] = await Promise.all([
     Promise.all(five.map((card) => loadArt(card.yt))),
@@ -259,6 +266,7 @@ async function drawShare(canvas, s) {
 
   // Backdrop: the rarest card's art, shrunk and enlarged again, which blurs it in every browser.
   const top = 632
+  c.imageSmoothingQuality = 'high'
   c.save()
   c.beginPath()
   c.rect(0, 0, W, top)
@@ -270,7 +278,6 @@ async function drawShare(canvas, s) {
     tiny.width = 24
     tiny.height = 14
     tiny.getContext('2d').drawImage(arts[0], 0, 0, 24, 14)
-    c.imageSmoothingQuality = 'high'
     c.drawImage(tiny, 0, 0, 24, 14, -60, -40, W + 120, top + 80)
     c.fillStyle = 'rgb(0 0 0 / .28)'
     c.fillRect(0, 0, W, top)
@@ -294,8 +301,13 @@ async function drawShare(canvas, s) {
     c.fill()
     c.shadowColor = 'transparent'
     c.clip()
-    drawFace(c, -w / 2, -h / 2, w, h, five[i], arts[i])
-    if (five[i].holo) drawFoil(c, -w / 2, -h / 2, w, h)
+    const card = document.createElement('canvas')
+    card.width = w * 2
+    card.height = h * 2
+    const cc = card.getContext('2d', { willReadFrequently: true })
+    drawFace(cc, 0, 0, card.width, card.height, five[i], arts[i])
+    if (five[i].holo) drawFoil(cc)
+    c.drawImage(card, -w / 2, -h / 2, w, h)
     c.restore()
   }
   c.restore()
