@@ -385,7 +385,7 @@ function drySlide(s) {
         const e = smooth(outCubic(p))
         const angle = (i / n) * TAU + t * 0.12 + scene.spin
         const bob = Math.sin(t * 1.3 + (i / n) * TAU * 3) * 5
-        // From the pile in the middle, out into a ring of opened packs; the card that ended it stays as the prize.
+        // From the pile in the middle, out into a ring; the card that ended it stays as the prize.
         const x = hero ? 0 : Math.cos(angle) * min * 0.44
         const y = hero ? 0 : Math.sin(angle) * min * 0.44
         const deck = hero ? -n - 1 : -i
@@ -401,11 +401,9 @@ function drySlide(s) {
         o.r = SLOT[end ? 'end' : 'Rare'].rect
         o.foil = end && !end.holo ? 0 : 1
         if (hero) return
-        const open = p > 0.4
         o.w = (o.h * 460) / 692
-        if (open) o.h *= 1 - PACK_CUT
         o.tex = 3
-        o.r = open ? PACK_RECT[0] : SLOT.pack.rect
+        o.r = SLOT.pack.rect
         o.foil = 0.35
       }
     },
