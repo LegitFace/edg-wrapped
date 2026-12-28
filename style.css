@@ -38,8 +38,12 @@ a { color: inherit; text-underline-offset: .15em; }
 .bg, .bg div, .view { position: fixed; inset: 0; }
 /* A soft light where the cards are, never darker than the flat colour, so black text keeps its contrast */
 .bg div { background: radial-gradient(circle at 68% 45%, rgb(255 255 255 / .38), transparent 55%) var(--c); }
+/* Declared as lengths, so the light can glide to the middle */
+@property --x { syntax: '<percentage>'; inherits: true; initial-value: 75%; }
+@property --y { syntax: '<percentage>'; inherits: true; initial-value: 47%; }
 /* Start: the red of the card backs, with light turning behind the pack */
 .bg .home { --x: 75%; --y: 47%; background: radial-gradient(circle at var(--x) var(--y), #e8432e, #9c1f19 24%, #4c1311 52%, #1c0807 85%); overflow: hidden; }
+.bg .home.center { --x: 50%; --y: 50%; transition: --x .8s cubic-bezier(.333, 0, .667, 1), --y .8s cubic-bezier(.333, 0, .667, 1); }
 /* Drawn once and then only rotated, which is cheap on weak devices */
 .home::before {
   content: '';
@@ -93,6 +97,10 @@ a { color: inherit; text-underline-offset: .15em; }
 .start .btn.ghost { color: #fff; background: rgb(0 0 0 / .35); }
 .start :focus-visible { outline-color: #fff; }
 .steps { display: flex; flex-wrap: wrap; gap: 12px; margin: 36px 0 18px; }
+.loaded { font-size: 1.5rem; font-weight: 700; margin-top: 32px; overflow-wrap: anywhere; }
+.loaded:empty { display: none; }
+.loaded + .steps { margin-top: 18px; }
+.loaded:empty + .steps { margin-top: 36px; }
 .fine { font-size: .9375rem; color: #f3d9d3; max-width: 38em; }
 summary { width: fit-content; margin-top: 10px; font-weight: 700; cursor: pointer; }
 details p { margin-top: 8px; }
@@ -175,7 +183,9 @@ details p { margin-top: 8px; }
   .start { grid-template: auto minmax(150px, 1fr) auto / 1fr; gap: 18px; padding-top: 32px; }
   .start h1 { font-size: 13vw; }
   .bg .home { --x: 50%; --y: 62%; }
-  .steps { margin: 20px 0 12px; }
+  .steps, .loaded:empty + .steps { margin: 20px 0 12px; }
+  .loaded { font-size: 1.25rem; margin-top: 16px; }
+  .loaded + .steps { margin-top: 12px; }
   .pack { height: 100%; width: auto; order: 1; }
   .credit { order: 2; font-size: .8125rem; }
   .slide { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 20px; }
@@ -207,7 +217,9 @@ details p { margin-top: 8px; }
   .sub, .quip + .sub { font-size: 1rem; line-height: 1.35; margin-top: 4px; }
   .actions { margin-top: 12px; }
   .start { padding-block: 16px; gap: 10px; }
-  .steps { margin: 14px 0 8px; }
+  .steps, .loaded:empty + .steps { margin: 14px 0 8px; }
+  .loaded { font-size: 1.125rem; margin-top: 8px; }
+  .loaded + .steps { margin-top: 8px; }
   .fine { font-size: .8125rem; }
 }
 @media (prefers-reduced-motion: reduce) {

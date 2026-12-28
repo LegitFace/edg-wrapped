@@ -477,14 +477,23 @@ const SLIDES = [packsSlide, levelsSlide, copiesSlide, tradesSlide, duelsSlide, d
 let hover = 0
 let tearAt = Infinity
 const clock = () => performance.now() / 1000
+const MOVE = 0.8 // seconds the pack takes to reach the middle before it tears, same as .center in style.css
+function packArea() {
+  const a = area($('pack'))
+  const k = smooth(clamp((clock() - tearAt) / MOVE + 1))
+  const h = Math.min(scene.H * 0.68, scene.W * 1.1)
+  return { x: mix(a.x, 0, k), y: mix(a.y, 0, k), w: mix(a.w, (h * 460) / 692, k), h: mix(a.h, h, k) }
+}
 const packLook = () => ({
   n: 46, time: 1.2, fog: rgb(HOME),
   form(i, t, o) {
-    const a = area($('pack'))
+    const a = packArea()
+    const tear = clock() - tearAt
     if (i > 1) {
-      // A few closed cards circle the pack
+      // A few cards circle the pack, and are pulled in just before it opens
+      const pull = 1 - smooth(clamp((tear + 0.2) / 0.6))
       const angle = (i / 44) * TAU + t * 0.16
-      const R = a.h * (0.42 + rand(i) * 0.1)
+      const R = a.h * (0.42 + rand(i) * 0.1) * pull
       o.x = Math.cos(angle) * R
       o.z = Math.sin(angle) * R
       o.y = (rand(i + 3) - 0.5) * 70
@@ -492,7 +501,7 @@ const packLook = () => ({
       o.x += a.x
       o.y += a.y
       flutter(o, i, t)
-      o.w = a.h * 0.075
+      o.w = a.h * 0.075 * pull
       o.h = o.w * 1.4
       const card = samples[i - 2]
       o.tex = card ? 0 : 1
@@ -500,9 +509,8 @@ const packLook = () => ({
       o.foil = card?.holo ? 1 : 0
       return
     }
-    const whole = tearAt === Infinity
+    const whole = tear < 0
     if (whole && i) return
-    const tear = clock() - tearAt
     const shake = tear > 0 && tear < 0.6 ? Math.sin(tear * 60) * 0.05 * (tear / 0.6) : 0
     const h = a.h * (1 + hover * 0.06)
     const rx = Math.sin(t * 0.8) * 0.07 - scene.my * 0.3
@@ -645,7 +653,7 @@ function close() {
   $('start').classList.remove('leaving')
   show(packLook(), clock())
   paintBackground(HOME, true)
-  $('pick').focus()
+  $('dive').focus()
 }
 
 /* Last slide: the image to share */
@@ -706,6 +714,7 @@ function poster(visual, text) {
 
 /* Opening a file */
 
+let loaded = null // the opened file's numbers, waiting for "Dive in"
 async function openFile(file) {
   if (!file || stats) return
   $('error').textContent = ''
@@ -722,9 +731,19 @@ async function openFile(file) {
     $('error').textContent = e.message
     return
   }
-  if (stats) return // two files dropped at once
-  stats = next
-  const opened = !calm && scene.ok && new Promise((resolve) => setTimeout(resolve, 1050))
+  if (stats) return // dived in while this file was still being read
+  loaded = next
+  $('loaded').textContent = `${loaded.username} loaded`
+  $('get').hidden = true
+  $('dive').hidden = false
+  $('pick').textContent = 'Other file'
+  $('dive').focus()
+}
+
+async function dive() {
+  if (stats) return
+  stats = loaded
+  const opened = !calm && scene.ok && new Promise((resolve) => setTimeout(resolve, MOVE * 1000 + 900))
   loadFaces(stats, opened)
   slides = SLIDES.map((build) => build(stats)).filter(Boolean)
   $('ladder').replaceChildren(...slides.map((_, i) => {
@@ -734,11 +753,12 @@ async function openFile(file) {
   }))
   $('start').classList.add('leaving')
   if (opened) {
-    tearAt = clock()
+    tearAt = clock() + MOVE
+    $('bg').lastElementChild.classList.add('center')
     await opened
   }
   // Everything after the pack's two pieces starts tiny, inside the opening of the pack.
-  const a = area($('pack'))
+  const a = packArea()
   for (let i = 2; i < scene.n; i++) {
     const j = i * F
     scene.data.fill(0, j, j + F)
@@ -753,7 +773,9 @@ async function openFile(file) {
 
 /* Input */
 
-$('pick').onclick = $('pack').onclick = () => $('file').click()
+$('pick').onclick = () => $('file').click()
+$('dive').onclick = dive
+$('pack').onclick = () => (loaded ? dive() : $('file').click())
 $('file').onchange = (e) => {
   openFile(e.target.files[0])
   e.target.value = ''
