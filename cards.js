@@ -33,6 +33,7 @@ function cover(c, img, x, y, w, h) {
   c.drawImage(img, (width - sw) / 2, (height - sh) / 2, sw, sh, x, y, w, h)
 }
 
+const HOLO = ['#f0abfc', '#67e8f9', '#fde68a']
 const fullName = (card) => (card.holo ? 'HOLO ' : '') + card.name
 
 function fitFont(c, str, size, max, font) {
@@ -58,12 +59,23 @@ function ramp(c, x0, y0, x1, y1, colors) {
   return g
 }
 
-// Rainbow over the word HOLO at the start of a line that begins at x, the current colour after it.
-function holoInk(c, line, x) {
-  if (!/^HOLO( |$)/.test(line)) return c.fillStyle
-  const g = ramp(c, x, 0, x + c.measureText('HOLO').width, 0, ['#e6194b', '#e0760c', '#2b9a3e', '#0b84e0', '#9333ea'])
-  g.addColorStop(1, c.fillStyle)
-  return g
+// Writes a line from x to the right. The word HOLO at its start gets the colours the game gives holo text,
+// plus an outline where they would be too pale for the background.
+function drawLine(c, line, x, y, max, outline = 0) {
+  const ink = c.fillStyle
+  if (/^HOLO( |$)/.test(line)) {
+    const end = x + c.measureText('HOLO').width
+    c.fillStyle = ramp(c, x, 0, end, 0, HOLO)
+    c.fillStyle.addColorStop(1, ink)
+    if (outline) {
+      c.strokeStyle = ink
+      c.lineWidth = outline
+      c.lineJoin = 'round'
+      c.strokeText('HOLO', x, y)
+    }
+  }
+  c.fillText(line, x, y, max)
+  c.fillStyle = ink
 }
 
 // Shown where a level's picture is missing or still loading; app.js draws the demon on it.
@@ -171,7 +183,7 @@ function drawFace(c, x, y, w, h, card, img) {
     c.font = GAME(iw * 0.055, 800)
     const bw = c.measureText('✦ HOLO').width + 12 * u
     const by = iy + ih - pad - 13 * u
-    c.fillStyle = ramp(c, ix + pad, 0, ix + pad + bw, 0, ['#f0abfc', '#67e8f9', '#fde68a'])
+    c.fillStyle = ramp(c, ix + pad, 0, ix + pad + bw, 0, HOLO)
     c.beginPath()
     c.roundRect(ix + pad, by, bw, 13 * u, 4 * u)
     c.fill()
@@ -383,11 +395,7 @@ async function drawShare(canvas, s) {
     const size = fitFont(c, lines[1] ? longer(lines) : lines[0], 46, room, lines[1] ? (z) => DISPLAY(z, 'normal') : DISPLAY)
     const first = mid + 12 - ((lines.length - 1) * size) / 2
     const bottom = first + (lines.length - 1) * size
-    lines.forEach((line, k) => {
-      c.fillStyle = holoInk(c, line, tx)
-      c.fillText(line, tx, first + k * size, room)
-      c.fillStyle = '#fff'
-    })
+    lines.forEach((line, k) => drawLine(c, line, tx, first + k * size, room))
     c.font = BODY(28)
     c.fillText(label, tx, first - size - 6)
     c.fillText(note, tx, bottom + 46, room)

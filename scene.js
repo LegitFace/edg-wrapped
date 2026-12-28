@@ -277,14 +277,11 @@ function paintWords(str) {
   c.scale(scene.dpr, scene.dpr)
   c.font = DISPLAY(font)
   if ('letterSpacing' in c) c.letterSpacing = `${-0.03 * font}px`
-  c.textAlign = center ? 'center' : 'left'
   const m = c.measureText('0')
   const base = (lead - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent
   ;(words.lines.length > 1 ? words.lines : [str]).forEach((line, i) => {
-    const x = pad + (center ? box[0] / 2 : 0)
-    c.fillStyle = '#000'
-    c.fillStyle = holoInk(c, line, center ? x - c.measureText(line).width / 2 : x)
-    c.fillText(line, x, pad + i * lead + base)
+    const x = pad + (center ? (box[0] - c.measureText(line).width) / 2 : 0)
+    drawLine(c, line, x, pad + i * lead + base, undefined, font * 0.07)
   })
   gl.activeTexture(gl.TEXTURE2)
   gl.bindTexture(gl.TEXTURE_2D, textTex)
