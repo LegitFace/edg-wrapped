@@ -280,7 +280,12 @@ function paintWords(str) {
   c.textAlign = center ? 'center' : 'left'
   const m = c.measureText('0')
   const base = (lead - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent
-  ;(words.lines.length > 1 ? words.lines : [str]).forEach((line, i) => c.fillText(line, pad + (center ? box[0] / 2 : 0), pad + i * lead + base))
+  ;(words.lines.length > 1 ? words.lines : [str]).forEach((line, i) => {
+    const x = pad + (center ? box[0] / 2 : 0)
+    c.fillStyle = '#000'
+    c.fillStyle = holoInk(c, line, center ? x - c.measureText(line).width / 2 : x)
+    c.fillText(line, x, pad + i * lead + base)
+  })
   gl.activeTexture(gl.TEXTURE2)
   gl.bindTexture(gl.TEXTURE_2D, textTex)
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas)

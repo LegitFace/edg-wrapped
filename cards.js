@@ -58,6 +58,14 @@ function ramp(c, x0, y0, x1, y1, colors) {
   return g
 }
 
+// Rainbow over the word HOLO at the start of a line that begins at x, the current colour after it.
+function holoInk(c, line, x) {
+  if (!/^HOLO( |$)/.test(line)) return c.fillStyle
+  const g = ramp(c, x, 0, x + c.measureText('HOLO').width, 0, ['#e6194b', '#e0760c', '#2b9a3e', '#0b84e0', '#9333ea'])
+  g.addColorStop(1, c.fillStyle)
+  return g
+}
+
 // Shown where a level's picture is missing or still loading; app.js draws the demon on it.
 const blank = document.createElement('canvas')
 blank.width = 320
@@ -375,7 +383,11 @@ async function drawShare(canvas, s) {
     const size = fitFont(c, lines[1] ? longer(lines) : lines[0], 46, room, lines[1] ? (z) => DISPLAY(z, 'normal') : DISPLAY)
     const first = mid + 12 - ((lines.length - 1) * size) / 2
     const bottom = first + (lines.length - 1) * size
-    lines.forEach((line, k) => c.fillText(line, tx, first + k * size, room))
+    lines.forEach((line, k) => {
+      c.fillStyle = holoInk(c, line, tx)
+      c.fillText(line, tx, first + k * size, room)
+      c.fillStyle = '#fff'
+    })
     c.font = BODY(28)
     c.fillText(label, tx, first - size - 6)
     c.fillText(note, tx, bottom + 46, room)
