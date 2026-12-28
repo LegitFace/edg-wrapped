@@ -34,8 +34,8 @@ function cover(c, img, x, y, w, h) {
 }
 
 const HOLO = ['#f0abfc', '#67e8f9', '#fde68a']
-// One in ten copies is holo, the same odds the game lists on its level pages.
-const odds = (card) => (card.p ? `1 in ${count(Math.round((card.holo ? 10 : 1) / card.p))} cards` : '')
+// The game's own odds per pack: five cards, and one in ten copies is holo.
+const odds = (card) => (card.p ? `1 in ${count(Math.round(1 / (1 - (1 - card.p * (card.holo ? 0.1 : 0.9)) ** 5)))} packs` : '')
 const fullName = (card) => (card.holo ? 'HOLO ' : '') + card.name
 
 function fitFont(c, str, size, max, font) {
