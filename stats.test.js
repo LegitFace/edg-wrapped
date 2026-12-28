@@ -34,6 +34,8 @@ const s = buildStats(
       trade('Bob', 'Me', at(11, 3), 'rejected'),
       trade('Bob', 'Me', at(11, 3), 'rejected'),
       trade('Bob', 'Me', at(11, 3), 'cancelled'),
+      { ...trade('Bob', 'Me', at(11, 3), 'cancelled'), from_user: 5, to_user: 9, resolved_by: 5 },
+      { ...trade('Me', 'Bob', at(11, 3), 'cancelled'), from_user: 9, to_user: 5, resolved_by: 5 },
       trade('Bob', 'Me', at(1, 3, 2027), 'rejected'),
       trade('Me', 'Bob', at(1, 3, 2027)),
     ],
@@ -53,7 +55,7 @@ assert.deepEqual([s.owned, s.total, s.missing], [2, 3, ['Unowned']], 'inactive a
 assert.deepEqual([s.mostCopies[0].name, s.mostCopies[0].count], ['Low', 5], 'holo and normal copies are added up')
 assert.deepEqual([s.rarest.name, s.rarest.holo], ['Top', true], 'the holo copy wins a tie')
 assert.deepEqual([s.trades.count, s.trades.players, s.trades.top], [3, 2, ['Ann', 2]], 'only completed 2026 trades')
-assert.deepEqual([s.trades.declined, s.trades.declinedByMe], [3, 2], 'cancelled offers were not declined')
+assert.deepEqual([s.trades.declined, s.trades.declinedByMe], [4, 2], 'a cancel only counts when the receiver did it')
 assert.deepEqual(s.trades.days.map((d) => d.count), [1, 0, 0, 2], 'quiet days are kept')
 assert.deepEqual(s.duels, { matches: [true, false], wins: 1, losses: 1, botWins: 1 })
 assert.deepEqual([s.dry.best, s.dry.ongoing, s.dry.end], [4, true, null])

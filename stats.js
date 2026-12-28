@@ -94,8 +94,10 @@ function buildStats(data, levels, ranks) {
   const rarest = pulled ?? byRarity[0] ?? null
 
   const trades = list(data.trades).filter((t) => t?.status === 'completed' && inYear(t.resolved_at))
-  const declined = list(data.trades).filter((t) => t?.status === 'rejected' && inYear(t.resolved_at))
-  const declinedByMe = declined.filter((t) => t.from_username !== me.username).length // only the receiver can decline
+  // Some people cancel an offer they got instead of declining it. A sender who cancels only takes their own offer back.
+  const turnedDown = (t) => t?.status === 'rejected' || (t?.status === 'cancelled' && t.resolved_by != null && t.resolved_by === t.to_user)
+  const declined = list(data.trades).filter((t) => turnedDown(t) && inYear(t.resolved_at))
+  const declinedByMe = declined.filter((t) => t.from_username !== me.username).length
   const partners = new Map()
   const perDay = new Map()
   for (const t of trades) {
