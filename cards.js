@@ -278,7 +278,8 @@ async function drawShare(canvas, s) {
   drawAvatar(c, M + 100, head / 2, 100, s, avatar)
   const left = M + 236
   c.textAlign = 'left'
-  c.fillStyle = r * 0.3 + g * 0.59 + b * 0.11 > 120 ? '#000' : '#fff'
+  const ink = r * 0.3 + g * 0.59 + b * 0.11 > 120 ? '#000' : '#fff'
+  c.fillStyle = ink
   const size = fitFont(c, s.username, 124, W - M - left, DISPLAY)
   const line = head / 2 + (size * 0.73 - (s.top ? 134 : 58)) / 2 // keeps the name and what is under it in the middle
   c.fillText(s.username, left, line)
@@ -329,10 +330,10 @@ async function drawShare(canvas, s) {
 
   // Two cards that say something about this player
   const strip = 850
-  const foot = H - 112
+  const foot = H - 164
   c.fillStyle = '#241f2b'
   c.fillRect(0, strip, W, foot - strip)
-  const w = 216
+  const w = 200
   const h = w * 1.4
   picks.forEach(({ card, label, note }, i) => {
     const x = M + i * (col + 40)
@@ -378,15 +379,15 @@ async function drawShare(canvas, s) {
     c.fillText(note, tx, bottom + 46, room)
   })
 
-  // Footer
-  c.fillStyle = '#000'
+  // Footer: the link, as large as fits, on the player's colour
+  c.fillStyle = theme
   c.fillRect(0, foot, W, H - foot)
-  c.fillStyle = '#fff'
-  c.font = DISPLAY(30)
-  c.fillText('EDG Wrapped 2026', M, H - 60)
-  c.font = BODY(23)
-  c.fillText(`Unofficial fan project  ·  As of ${new Date(s.exportedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`, M, H - 25)
+  c.fillStyle = ink
+  fitFont(c, siteLink(), 72, W - M * 2, BODY)
+  c.fillText(siteLink(), M, foot + 82)
+  c.font = DISPLAY(24)
+  c.fillText('EDG Wrapped 2026', M, foot + 130)
+  c.font = BODY(24)
   c.textAlign = 'right'
-  fitFont(c, siteLink(), 34, 430, BODY)
-  c.fillText(siteLink(), W - M, H - 45)
+  c.fillText(`Unofficial fan project  ·  As of ${new Date(s.exportedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`, W - M, foot + 130)
 }
