@@ -1,8 +1,20 @@
 const YEAR = 2026
 const TIERS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Apex']
 
+// What share of all players is at least this high on the leaderboard, in percent. Null for the lower half.
+function topPercent(score, { players, scores }) {
+  const i = scores.findIndex(([, s]) => s <= score)
+  if (i < 0) return null
+  const [low, lowScore] = scores[i]
+  const [high, highScore] = scores[i - 1] ?? scores[i]
+  const t = highScore > lowScore ? (score - lowScore) / (highScore - lowScore) : 0
+  const percent = ((low + (high - low) * t) * 100) / players
+  return percent > 50 ? null : percent
+}
+const showPercent = (p) => (p >= 10 ? Math.round(p) : p >= 0.1 ? Math.round(p * 10) / 10 : Math.max(0.01, Math.round(p * 100) / 100))
+
 // Turns a "Download my data" export into the numbers the slides show.
-function buildStats(data, levels) {
+function buildStats(data, levels, ranks) {
   if (typeof data?.account?.username !== 'string' || !data.account.username.trim() || !Array.isArray(data.cards)) {
     throw new Error('That JSON file isn’t a Demon Gacha export. In the game, open Settings and choose “Download my data”.')
   }
@@ -76,6 +88,7 @@ function buildStats(data, levels) {
     theme: hex(me.profile?.theme),
     since: num(me.created_at) || null,
     clan: typeof data.clan?.tag === 'string' ? data.clan.tag : null,
+    top: ranks && num(me.lb_score) ? topPercent(me.lb_score, ranks) : null,
     exportedAt: Date.parse(data.exportedAt) || Date.now(),
     packs: num(me.packs_opened),
     cards: sum(cards),
@@ -105,4 +118,4 @@ function buildStats(data, levels) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { buildStats }
+if (typeof module !== 'undefined') module.exports = { buildStats, topPercent, showPercent }

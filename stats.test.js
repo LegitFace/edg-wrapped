@@ -1,7 +1,7 @@
 // Run: node stats.test.js
 process.env.TZ = 'America/Santiago' // changes its clocks at midnight, on 6 September 2026
 const assert = require('node:assert/strict')
-const { buildStats } = require('./stats.js')
+const { buildStats, topPercent, showPercent } = require('./stats.js')
 const { MESSAGES, message } = require('./messages.js')
 
 const level = (name, rank, tier, value, active = true) => ({ name, rank, tier, value, active, p: 0.1, yt: 'x' })
@@ -54,6 +54,11 @@ assert.deepEqual(s.duels, { matches: [true, false], wins: 1, losses: 1, botWins:
 assert.deepEqual(s.dry, { best: 4, ongoing: true })
 assert.equal(s.avatar, 'https://cdn.discordapp.com/avatars/1/a.png')
 assert.deepEqual([s.colors, s.theme], [['#54e0ff', '#54e0ff'], '#05fbff'], 'a bad second colour falls back to the first')
+
+const board = { players: 1000, scores: [[1, 900], [11, 500], [101, 100], [600, 10]] }
+assert.deepEqual([9999, 900, 700, 500, 300].map((score) => topPercent(score, board)), [0.1, 0.1, 0.6, 1.1, 5.6])
+assert.deepEqual([topPercent(10, board), topPercent(1, board)], [null, null], 'the lower half gets no badge')
+assert.deepEqual([0.001, 0.034, 1.23, 1.3, 12.1].map(showPercent), [0.01, 0.03, 1.2, 1.3, 12])
 
 const spring = buildStats({ account: { username: 'Me' }, cards: [], trades: [trade('Me', 'Ann', at(9, 1)), trade('Me', 'Ann', at(9, 10))] }, levels)
 assert.deepEqual([spring.trades.days.length, spring.trades.days.at(-1).count], [10, 1], 'a clock change at midnight loses no trades')

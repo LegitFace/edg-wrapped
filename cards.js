@@ -280,10 +280,20 @@ async function drawShare(canvas, s) {
   c.textAlign = 'left'
   c.fillStyle = r * 0.3 + g * 0.59 + b * 0.11 > 120 ? '#000' : '#fff'
   const size = fitFont(c, s.username, 124, W - M - left, DISPLAY)
-  c.fillText(s.username, left, head / 2 + size * 0.22)
+  const line = head / 2 + (size * 0.73 - (s.top ? 134 : 58)) / 2 // keeps the name and what is under it in the middle
+  c.fillText(s.username, left, line)
   const since = s.since && `Playing since ${new Date(s.since).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`
   c.font = BODY(34)
-  c.fillText([s.clan && `[${s.clan}]`, since].filter(Boolean).join('  ·  '), left, head / 2 + size * 0.22 + 58, W - M - left)
+  c.fillText([s.clan && `[${s.clan}]`, since].filter(Boolean).join('  ·  '), left, line + 58, W - M - left)
+  if (s.top) {
+    const label = `Top ${showPercent(s.top)}% of collectors`
+    c.font = DISPLAY(26)
+    c.beginPath()
+    c.roundRect(left, line + 82, c.measureText(label).width + 36, 52, 10)
+    c.fill()
+    c.fillStyle = theme
+    c.fillText(label, left + 18, line + 118)
+  }
 
   // Collection per tier
   s.tiers.forEach((t, i) => {

@@ -654,7 +654,7 @@ function poster(visual, text) {
   const s = stats
   const canvas = el('canvas', { width: 1080, height: 1350 })
   canvas.setAttribute('role', 'img')
-  canvas.setAttribute('aria-label', `${s.username}’s EDG Wrapped 2026: ${count(s.packs)} packs, ${count(s.cards)} cards, ${s.owned} of ${s.total} levels.`)
+  canvas.setAttribute('aria-label', `${s.username}’s EDG Wrapped 2026: ${s.top ? `top ${showPercent(s.top)}% of collectors, ` : ''}${count(s.packs)} packs, ${count(s.cards)} cards, ${s.owned} of ${s.total} levels.`)
   const frame = el('div', { className: 'poster' }, canvas)
   visual.append(frame)
   if (!calm) {
@@ -717,7 +717,7 @@ async function openFile(file) {
     } catch {
       throw new Error('That file couldn’t be read as JSON. Use the file from “Download my data” in the game’s Settings.')
     }
-    next = buildStats(data, LEVELS)
+    next = buildStats(data, LEVELS, RANKS)
   } catch (e) {
     $('error').textContent = e.message
     return
