@@ -257,7 +257,7 @@ async function drawShare(canvas, s) {
   const top = s.mostCopies[0]
   const picks = [
     top && { card: { ...top, holo: false }, label: 'Most owned', note: `${count(top.count)} ${top.count === 1 ? 'copy' : 'copies'}` },
-    s.rarest && { card: s.rarest, label: 'Rarest card', note: [s.rarest.rank && `#${count(s.rarest.rank)}`, s.rarest.tier].filter(Boolean).join('  ·  ') },
+    s.rarest && { card: s.rarest, label: s.rarestIs.replace('r', 'R'), note: [s.rarest.rank && `#${count(s.rarest.rank)}`, s.rarest.tier].filter(Boolean).join('  ·  ') },
   ].filter(Boolean)
   const [arts, avatar] = await Promise.all([
     Promise.all(picks.map(({ card }) => loadArt(card.yt))),

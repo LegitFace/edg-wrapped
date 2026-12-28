@@ -80,7 +80,18 @@ function buildStats(data, levels, ranks) {
   for (const c of cards) copies.set(c.id, { ...c, holo: c.holo || !!copies.get(c.id)?.holo, count: c.count + (copies.get(c.id)?.count ?? 0) })
   const mostCopies = [...copies.values()].sort((a, b) => b.count - a.count).slice(0, 3)
   const gallery = [...copies.values()].filter((c) => c.yt).sort((a, b) => b.value - a.value)
-  const rarest = [...cards].sort((a, b) => b.value - a.value || b.holo - a.holo)[0] ?? null
+  // Copies that came in through trades, minus those that left. Owning more than that means at least one was pulled.
+  const traded = new Map()
+  for (const t of list(data.trades).filter((t) => t?.status === 'completed')) {
+    const myId = t.from_username === me.username ? t.from_user : t.to_user
+    for (const c of list(t.cards)) {
+      const key = `${c?.level} ${!!c?.holo}`
+      traded.set(key, (traded.get(key) ?? 0) + num(c?.count) * (c?.from_user === myId ? -1 : 1))
+    }
+  }
+  const byRarity = [...cards].sort((a, b) => b.value - a.value || b.holo - a.holo)
+  const pulled = byRarity.find((c) => c.count > (traded.get(`${c.id} ${c.holo}`) ?? 0))
+  const rarest = pulled ?? byRarity[0] ?? null
 
   const trades = list(data.trades).filter((t) => t?.status === 'completed' && inYear(t.resolved_at))
   const partners = new Map()
@@ -130,6 +141,7 @@ function buildStats(data, levels, ranks) {
     gallery,
     wall,
     rarest,
+    rarestIs: pulled ? 'rarest pull' : 'rarest card',
     dry: {
       best: dryBest,
       ongoing: dryOngoing,

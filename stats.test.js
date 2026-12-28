@@ -69,6 +69,12 @@ assert.deepEqual(ended(dry('rccacrc', 4)), ['R', true], 'a level that has since 
 assert.equal(dry('rcrcc', 2, 2).end, null, 'still going')
 assert.equal(dry('--rcrcr', 9).end, null, 'older than the saved packs')
 
+const swap = (mine, theirs) => ({ ...trade('Ann', 'Me', at(11, 2)), from_user: 5, to_user: 9, cards: [...mine.map((level) => ({ level, holo: false, count: 1, from_user: 9 })), ...theirs.map((level) => ({ level, holo: false, count: 1, from_user: 5 }))] })
+const rarestOf = (owned, trades) => { const r = buildStats({ account: { username: 'Me' }, cards: owned.map(([level, count]) => ({ level, holo: false, count })), trades }, levels); return [r.rarest.name, r.rarestIs] }
+assert.deepEqual(rarestOf([['a', 1], ['b', 3]], [swap([], ['a'])]), ['Low', 'rarest pull'], 'a card from a trade was not pulled')
+assert.deepEqual(rarestOf([['a', 1], ['b', 3]], [swap(['a'], ['a'])]), ['Top', 'rarest pull'], 'traded one away and got one back')
+assert.deepEqual(rarestOf([['a', 1]], [swap([], ['a'])]), ['Top', 'rarest card'], 'everything came from trades')
+
 const spring = buildStats({ account: { username: 'Me' }, cards: [], trades: [trade('Me', 'Ann', at(9, 1)), trade('Me', 'Ann', at(9, 10))] }, levels)
 assert.deepEqual([spring.trades.days.length, spring.trades.days.at(-1).count], [10, 1], 'a clock change at midnight loses no trades')
 

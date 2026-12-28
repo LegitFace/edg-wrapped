@@ -421,7 +421,7 @@ function rarestSlide(s) {
   if (!card) return null
   const ring = Math.min(s.cards - 1, 200)
   return {
-    tier: 'Apex', big: card.name, rest: card.rank ? `is your rarest card, number ${count(card.rank)} on the list` : 'is your rarest card',
+    tier: 'Apex', big: card.name, rest: `is your ${s.rarestIs}${card.rank ? `, number ${count(card.rank)} on the list` : ''}`,
     quip: message('rarest', Math.max(TIERS.indexOf(card.tier), 0)),
     sub: card.p ? `About 1 in ${count(Math.round(1 / card.p))} cards.` : '',
     n: 1 + ring, delay: (i) => (i ? rand(i) * 0.8 : 0.1), time: 1.7,
