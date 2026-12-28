@@ -697,6 +697,7 @@ async function openFile(file) {
     $('error').textContent = e.message
     return
   }
+  if (stats) return // two files dropped at once
   stats = next
   loadFaces(stats)
   slides = SLIDES.map((build) => build(stats)).filter(Boolean)
@@ -765,7 +766,7 @@ addEventListener('pointermove', (e) => {
 $('stage').addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' && !calm) scene.drag = true
 })
-addEventListener('pointerup', () => (scene.drag = false))
+for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => (scene.drag = false))
 let touch
 $('stage').addEventListener('touchstart', (e) => (touch = e.touches[0]), { passive: true })
 $('stage').addEventListener('touchend', (e) => {

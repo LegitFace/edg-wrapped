@@ -1,4 +1,5 @@
 // Run: node stats.test.js
+process.env.TZ = 'America/Santiago' // changes its clocks at midnight, on 6 September 2026
 const assert = require('node:assert/strict')
 const { buildStats } = require('./stats.js')
 const { MESSAGES, message } = require('./messages.js')
@@ -54,11 +55,14 @@ assert.deepEqual(s.dry, { best: 4, ongoing: true })
 assert.equal(s.avatar, 'https://cdn.discordapp.com/avatars/1/a.png')
 assert.deepEqual([s.colors, s.theme], [['#54e0ff', '#54e0ff'], '#05fbff'], 'a bad second colour falls back to the first')
 
+const spring = buildStats({ account: { username: 'Me' }, cards: [], trades: [trade('Me', 'Ann', at(9, 1)), trade('Me', 'Ann', at(9, 10))] }, levels)
+assert.deepEqual([spring.trades.days.length, spring.trades.days.at(-1).count], [10, 1], 'a clock change at midnight loses no trades')
+
 const empty = buildStats({ account: { username: 'New' }, cards: [] }, levels)
 assert.deepEqual([empty.avatar, empty.colors, empty.theme, empty.since], [null, ['#a855f7', '#a855f7'], null, null])
 assert.equal(buildStats({ account: { username: 'x', avatar_url: 'https://evil.test/https://cdn.discordapp.com/a.png' }, cards: [] }, levels).avatar, null)
 assert.deepEqual([empty.packs, empty.rarest, empty.trades.count, empty.mostCopies.length], [0, null, 0, 0])
-for (const bad of [null, [], {}, { account: {} }, { account: { username: 'x' } }]) {
+for (const bad of [null, [], {}, { account: {} }, { account: { username: 'x' } }, { account: { username: ' ' }, cards: [] }]) {
   assert.throws(() => buildStats(bad, levels), /isn’t a Demon Gacha export/)
 }
 

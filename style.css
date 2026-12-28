@@ -29,6 +29,7 @@ body {
   height: 100dvh;
   overflow: hidden;
 }
+noscript { color: #fff; }
 a { color: inherit; text-underline-offset: .15em; }
 :focus-visible { outline: 3px solid #000; outline-offset: 3px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

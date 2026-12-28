@@ -3,7 +3,7 @@ const TIERS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ape
 
 // Turns a "Download my data" export into the numbers the slides show.
 function buildStats(data, levels) {
-  if (typeof data?.account?.username !== 'string' || !Array.isArray(data.cards)) {
+  if (typeof data?.account?.username !== 'string' || !data.account.username.trim() || !Array.isArray(data.cards)) {
     throw new Error('That JSON file isn’t a Demon Gacha export. In the game, open Settings and choose “Download my data”.')
   }
   const list = (v) => (Array.isArray(v) ? v : [])
@@ -40,7 +40,7 @@ function buildStats(data, levels) {
   })
 
   const copies = new Map()
-  for (const c of cards) copies.set(c.id, { ...c, count: c.count + (copies.get(c.id)?.count ?? 0) })
+  for (const c of cards) copies.set(c.id, { ...c, holo: c.holo || !!copies.get(c.id)?.holo, count: c.count + (copies.get(c.id)?.count ?? 0) })
   const mostCopies = [...copies.values()].sort((a, b) => b.count - a.count).slice(0, 3)
   const gallery = [...copies.values()].filter((c) => c.yt).sort((a, b) => b.value - a.value)
   const rarest = [...cards].sort((a, b) => b.value - a.value || b.holo - a.holo)[0] ?? null
@@ -58,6 +58,7 @@ function buildStats(data, levels) {
   if (perDay.size) {
     const last = Math.max(...perDay.keys())
     for (const d = new Date(Math.min(...perDay.keys())); d <= last; d.setDate(d.getDate() + 1)) {
+      d.setHours(0, 0, 0, 0) // some countries change their clocks at midnight, which shifts the hour
       days.push({ day: +d, count: perDay.get(+d) ?? 0 })
     }
   }
